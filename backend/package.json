@@ -1,0 +1,21 @@
+{
+  "name": "gharmapuja-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "nodemon server.js",
+    "dev": "nodemon server.js",
+    "node": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "firebase-admin": "^14.5.1",
+    "mongoose": "^9.13.1",
+    "nodemon": "^3.1.14",
+    "serverless-http": "^4.0.0"
+  }
+}

@@ -1,0 +1,762 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+
+const STORAGE_KEY = 'gharmapuja_lang';
+
+const SERVICE_NE = {
+  'Griha Pravesh': 'गृह प्रवेश',
+  'Satyanarayan Katha': 'सत्यनारायण कथा',
+  'Ganesh Puja': 'गणेश पूजा',
+  Rudrabhishek: 'रुद्राभिषेक',
+  'Vastu Shanti': 'वास्तु शान्ति',
+  'Marriage / Vivah': 'विवाह कर्म',
+  Namkaran: 'नामकरण (न्वारन)',
+  'Mundan Sanskar': 'मुण्डन संस्कार',
+  'Havan / Yagna': 'हवन / यज्ञ',
+  'Navagraha Shanti': 'नवग्रह शान्ति',
+  'Shraddha / Pitru Puja': 'श्राद्ध / पितृ पूजा',
+  'Lakshmi Puja': 'लक्ष्मी पूजा',
+};
+
+const SLOT_NE = {
+  'Early Morning (6:00 AM - 8:30 AM)': 'प्रातःकाल (बिहान ६:०० - ८:३०)',
+  'Morning (8:30 AM - 11:30 AM)': 'बिहान (८:३० - ११:३०)',
+  'Midday (12:00 PM - 3:00 PM)': 'मध्याह्न (दिउँसो १२:०० - ३:००)',
+  'Evening (4:30 PM - 7:30 PM)': 'साँझ (४:३० - ७:३०)',
+  'Night / Special Muhurat': 'रात्रि / विशेष मुहूर्त',
+};
+
+const TRANSLATIONS = {
+  en: {
+    brandName: 'GharmaPuja',
+    navNearbyMap: 'Nearby Map',
+    navVedicPandits: 'Vedic Pandits',
+    navPujaBookings: 'Puja Bookings',
+    navPanditSeva: 'Pandit Seva',
+    navAdmin: 'Admin',
+    navMobileNearby: 'Nearby',
+    navMobilePandits: 'Pandits',
+    navMobileBookings: 'Bookings',
+    navMobileSeva: 'Seva',
+    navMobileAdmin: 'Admin',
+    loading: 'Loading...',
+    signInWithGmail: 'Sign in with Gmail',
+    signOut: 'Sign Out',
+    openNotifications: 'Open Notifications',
+    installApp: 'Install app',
+    installAppInstructions:
+      'Open your browser menu and choose “Install app” or “Add to Home screen”.',
+    langSwapLabel: 'नेपाली',
+    langSwapAria: 'Switch language to Nepali',
+
+    homeHeroTitle: 'ॐ Live Nearby Vedic Pandits',
+    homeHeroSubtitle:
+      'Tap any sacred circle on the map for Griha Pravesh, Satyanarayan Katha, Havan, or immediate puja — call directly or book a Shubh Muhurat.',
+    joinAsPandit: 'Join as Pandit',
+    manageMyGps: 'Manage My GPS',
+    closestLivePandits: 'Closest Live Pandits',
+    onlineCountSuffix: 'online',
+    noLivePanditsTitle: 'No Pandits broadcasting live GPS yet',
+    noLivePanditsDesc:
+      'Pandits appear here automatically as soon as they register and turn on Live GPS in Pandit Seva.',
+    registerEnableGps: 'Register & Enable GPS',
+    viewAndBook: 'View & Book',
+    dismiss: 'Dismiss',
+    retryConnection: 'Retry',
+    authErrorPopup:
+      'Could not complete Gmail sign-in. Please allow popups and try again.',
+
+    mapLoadErrorTitle: 'Map view could not be loaded',
+    mapLoadErrorDesc:
+      'Please verify your network connection or open the Vedic Pandits tab to browse nearby Acharyas and Purohits.',
+    mapSearchError: 'Place search failed. Please try again or tap the map to set a location.',
+    mapSearchRateLimit: 'Please wait a moment before searching again.',
+    searchPlace: 'Search places',
+    panditLiveSingular: 'Pandit live',
+    panditLivePlural: 'Pandits live',
+    searchCityPlaceholder: 'Search city or temple area...',
+    setOnMap: 'Set on Map',
+    tapMap: 'Tap Map...',
+    myLocation: 'My Location',
+    locating: 'Locating...',
+    tapMapBanner: 'Tap anywhere on the map to set your location',
+    cancel: 'Cancel',
+
+    shubhAvailability: 'Shubh Availability',
+    liveGps: 'Live GPS',
+    verifiedLocation: 'Verified Location',
+    away: 'away',
+    yrsExperience: 'yrs Vedic experience',
+    sacredServicesHeading: 'Sacred Pujas & Rituals Offered',
+    shubhMuhuratSlots: 'Shubh Muhurat Slots',
+    previousGallery: 'Previous Pujas & Ceremonies Gallery',
+    loadingPhotos: 'Loading ritual photos...',
+    noPhotosYet: 'No previous ritual photos uploaded yet.',
+    call: 'Call',
+    bookShubhSlot: 'Book Shubh Slot',
+    close: 'Close',
+
+    directoryTitle: 'Nearby Vedic Pandits & Purohits',
+    directorySubtitle:
+      'Sorted by proximity to your current location. Call directly or reserve a Shubh Muhurat for Puja, Havan, or Katha.',
+    areYouPanditCta: 'Are you a Pandit? Join Pandit Seva',
+    searchPanditsPlaceholder: 'Search by Panditji name, area, or puja...',
+    allAreas: 'All Areas',
+    within5Km: 'Within 5 km',
+    within15Km: 'Within 15 km',
+    allPujasRituals: 'All Pujas & Rituals',
+    panditSingular: 'Pandit',
+    panditsPlural: 'Pandits',
+    availableWord: 'available',
+    resetFilters: 'Reset Filters',
+    noMatchingPandits: 'No matching Pandits found nearby',
+    noPanditsPublishedDesc:
+      'No Pandits have turned on live availability yet. If you are a Pandit, sign in with Gmail and enable your GPS availability in Pandit Seva.',
+    expandFiltersDesc: 'Try clearing your search or expanding the distance filter.',
+    registerAsPandit: 'Register as a Pandit',
+    shubhAvailable: 'Shubh Available',
+    listed: 'Listed',
+    sacredServicesShort: 'Sacred Services',
+    phoneLabel: 'Phone',
+    callNow: 'Call Now',
+    bookSlot: 'Book Slot',
+    showOnLiveMap: 'Show on Live Map',
+
+    bookShubhMuhurat: 'ॐ Book Shubh Muhurat',
+    withPandit: 'With',
+    pujaRequestSent: 'Puja Sankalp Request Sent',
+    pujaRequestSentDesc: 'received your request for',
+    onDateWord: 'on',
+    viewPujaBookings: 'View Puja Bookings',
+    signInToBookDesc:
+      'Sign in with your Gmail account to book a Shubh Muhurat and track confirmation from',
+    signInToContinue: 'Sign in with Gmail to Continue',
+    orCallDirectly: 'Or call directly right now:',
+    ritualNeeded: 'Ritual / Puja Needed',
+    pujaDate: 'Puja Date',
+    yourPhone: 'Your Phone Number',
+    preferredSlot: 'Preferred Shubh Muhurat Slot',
+    ceremonyAddress: 'Ceremony Address',
+    ceremonyAddressPlaceholder: 'House / Flat no., Street, Locality',
+    sankalpNotesOptional: 'Sankalp / Samagri Notes (Optional)',
+    sankalpNotesPlaceholder:
+      'e.g., Need Panditji to bring puja samagri, Gotra or preferred language...',
+    sendingRequest: 'Sending Request...',
+    confirmPujaRequest: 'Confirm Puja Request',
+    errInvalidPhone:
+      'Please enter a valid 7–20 digit phone number so the Pandit can call you.',
+    errInvalidAddress: 'Please enter your ceremony address (3–240 characters).',
+    errInvalidDate: 'Please select a valid ceremony date.',
+    errBookingFailed: 'Could not send booking request. Please try again.',
+
+    signedOutBookingsTitle: 'ॐ Your Puja Bookings & Profile',
+    signedOutBookingsDesc:
+      'Sign in with your Gmail account to view upcoming rituals, edit or delete your bookings and profile data, and receive instant approval notifications.',
+    myPujaBookingsTitle: 'My Puja Bookings',
+    myPujaBookingsDesc:
+      'Track Shubh Muhurat confirmations, edit pending requests, or manage your profile data.',
+    hideMyProfile: 'Hide My Profile',
+    editDeleteProfile: 'Edit / Delete Profile',
+    findNearbyPandits: 'Find Nearby Pandits',
+    myAccountData: 'My Account & Data',
+    displayName: 'Display Name',
+    defaultPhone: 'Default Phone Number',
+    saving: 'Saving...',
+    saveProfileChanges: 'Save Profile Changes',
+    confirmDeleteAllPrompt: 'Delete all your data permanently?',
+    deleting: 'Deleting...',
+    confirmDeleteAll: 'Confirm Delete All',
+    keepAccount: 'Keep Account',
+    deleteMyAccountData: 'Delete My Account Data',
+    loadingBookings: 'Loading your puja bookings...',
+    noBookingsTitle: 'No puja requests yet',
+    noBookingsDesc:
+      'Select a Pandit on the live map to view their Vedic rituals and book a convenient Shubh Muhurat.',
+    openLiveMap: 'Open Live Map',
+    panditLabel: 'Pandit',
+    dateSlotLabel: 'Date & Slot',
+    sankalpNotesLabel: 'Sankalp / Notes',
+    edit: 'Edit',
+    updating: 'Updating...',
+    confirmDelete: 'Confirm Delete',
+    keep: 'Keep',
+    deleteWord: 'Delete',
+    editPujaRequest: 'Edit Puja Request',
+    saveUpdatedRequest: 'Save Updated Request',
+    savingChanges: 'Saving Changes...',
+    profileSavedMsg: 'Your profile details were updated.',
+
+    forVerifiedPandits: 'ॐ For Verified Vedic Pandits & Purohits',
+    panditHeroTitle:
+      'Serve local devotees seeking sacred pujas & spiritual guidance',
+    panditHeroDesc:
+      'Register using your Gmail account in under a minute. List your Vedic ritual specializations, share photos of previous pujas & havans, enable live GPS when available, and receive direct calls or Shubh Muhurat bookings.',
+    signInToRegister: 'Sign in with Gmail to Register',
+    adminVerification: 'Admin Verification',
+    approvalApproved: 'Approved',
+    approvalPending: 'Pending Admin Review',
+    approvalRejected: 'Paused / Action Required',
+    panditControlCenter: 'ॐ Pandit Seva Control Center',
+    panditCompleteReg: 'ॐ Complete Pandit Registration',
+    panditControlDesc:
+      'Toggle your live GPS location when you are ready for immediate local pujas and rituals.',
+    panditRegDesc:
+      'Fill out your contact details and Vedic specializations below to appear on the nearby map.',
+    statusShubhAvailable: 'Status: Shubh Available',
+    statusUnavailable: 'Status: Unavailable',
+    liveGpsOn: 'Live GPS: On',
+    enableLiveGps: 'Enable Live GPS',
+    updatePinHere: 'Update Pin to Here',
+    purohitDetailsHeading: 'Purohit Details & Vedic Services',
+    fullNameReq: 'Full Name *',
+    directPhoneReq: 'Direct Phone Number *',
+    serviceAddressReq: 'Full Service Address / Mandir Locality *',
+    experienceYrs: 'Experience (yrs)',
+    shortBioLabel:
+      'Short Introduction (Languages, Vedic Shakha & Tradition)',
+    specializedServicesReq: 'Specialized Religious Pujas & Services Offered *',
+    addCustomServicePlaceholder: 'Add another ritual service...',
+    addWord: 'Add',
+    availableSlotsReq: 'Available Daily Muhurat Slots *',
+    latitude: 'Latitude',
+    longitude: 'Longitude',
+    savingProfile: 'Saving Profile...',
+    saveProfileUpdates: 'Save Profile Updates',
+    publishPanditProfile: 'Publish Pandit Profile',
+    deletePanditPrompt: 'Delete Pandit profile & all ritual photos?',
+    deleteMyPanditProfile: 'Delete My Pandit Profile',
+    devoteeRequestsTitle: 'Devotee Puja Requests',
+    totalWord: 'total',
+    noIncomingRequests:
+      'No incoming puja requests yet. Enable Availability & Live GPS so nearby devotees can find you.',
+    fromDevotee: 'From',
+    decline: 'Decline',
+    accept: 'Accept',
+    markCompleted: 'Mark Completed',
+    confirmWord: 'Confirm',
+    previousPhotosTitle: 'Previous Pujas & Rituals Photos',
+    previousPhotosDesc:
+      'Showcase past pujas, havans, and ceremonies. Edit captions or remove photos anytime.',
+    saveProfileFirstPhotos:
+      'Save your Pandit profile first to upload ritual photos.',
+    photoCaptionPlaceholder: 'Short caption (e.g., Morning Havan)',
+    uploadingPhoto: 'Compressing & Uploading...',
+    uploadRitualPhoto: 'Upload Ritual Photo',
+    editRitualPhoto: 'Edit Ritual Photo',
+    ritualPujaName: 'Ritual / Puja Name',
+    captionLabel: 'Caption',
+    savePhotoDetails: 'Save Photo Details',
+
+    notificationsTitle: 'Notifications',
+    muteNotificationSound: 'Mute notification sound',
+    enableNotificationSound: 'Enable notification sound',
+    enablePushNotifications: 'Enable background notifications',
+    disablePushNotifications: 'Disable background notifications',
+    pushSetupRequired: 'Push notifications need Firebase setup.',
+    pushUnsupported: 'Push notifications are not supported here.',
+    checkingPushSupport: 'Checking notification support...',
+    pushPermissionDenied: 'Notification permission is blocked in browser settings.',
+    pushNotificationsFailed: 'Could not update push notifications. Please try again.',
+    unreadWord: 'unread',
+    markAllRead: 'Mark All Read',
+    noNotificationsYet: 'No notifications yet',
+    noNotificationsDesc:
+      'Booking requests, approvals, and Pandit verification updates appear here in real time.',
+    justNow: 'Just now',
+    unreadBadge: 'Unread',
+    viewDetails: 'View Details',
+    markRead: 'Mark Read',
+
+    adminRestrictedTitle: 'Admin Access Restricted',
+    adminRestrictedDesc: 'Sign in with Gmail as',
+    adminConsoleTag: 'ॐ Verified Admin Console',
+    adminPanelTitle: 'GharmaPuja Admin Panel',
+    adminPanelSubtitle:
+      'Approve Pandit profiles, manage user & booking data, and dispatch notifications.',
+    statPandits: 'Pandits',
+    statPanditPending: 'Pandit Pending',
+    statUsers: 'Users',
+    statPendingPujas: 'Pending Pujas',
+    tabSendNotice: 'Send Notice',
+    adminSearchPlaceholder: 'Search name, phone, email, or puja...',
+    loadingPlatformRecords: 'Loading platform records...',
+    approve: 'Approve',
+    reject: 'Reject',
+    approveBooking: 'Approve Booking',
+    sendNotificationTitle: 'Send Notification to Users or Pandits',
+    recipientLabel: 'Recipient',
+    selectRecipient: 'Select recipient...',
+    allPanditsOption: 'All Pandits',
+    allUsersOption: 'All Users',
+    titleLabel: 'Title',
+    messageLabel: 'Message',
+    sendNotificationBtn: 'Send Notification',
+    sendingWord: 'Sending...',
+    allFilter: 'All',
+
+    todayWord: 'Today',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    dateBlockedByPandit:
+      'Panditji marked this entire date as unavailable. Please choose another date.',
+    allSlotsBlockedOnDate:
+      'All muhurat slots on this date are blocked. Please choose another date.',
+    slotUnavailable: 'Unavailable',
+    upcomingUnavailableDates: 'Blocked dates:',
+    bsCalendarLabel: 'BS (नेपाली)',
+    adCalendarLabel: 'AD',
+    pujaDateBs: 'Puja Date (Nepali BS Calendar)',
+    changePhoto: 'Change Profile Photo',
+    useGmailPhoto: 'Use Gmail Photo',
+    panditPhotoLabel: 'Pandit Profile Picture',
+  },
+  ne: {
+    brandName: 'घरमापूजा',
+    navNearbyMap: 'नजिकको नक्सा',
+    navVedicPandits: 'वैदिक पण्डित',
+    navPujaBookings: 'पूजा बुकिङ',
+    navPanditSeva: 'पण्डित सेवा',
+    navAdmin: 'व्यवस्थापक',
+    navMobileNearby: 'नक्सा',
+    navMobilePandits: 'पण्डित',
+    navMobileBookings: 'बुकिङ',
+    navMobileSeva: 'सेवा',
+    navMobileAdmin: 'एडमिन',
+    loading: 'लोड हुँदैछ...',
+    signInWithGmail: 'Gmail बाट लगइन',
+    signOut: 'लगआउट',
+    openNotifications: 'सूचनाहरू हेर्नुहोस्',
+    installApp: 'एप स्थापना गर्नुहोस्',
+    installAppInstructions:
+      'ब्राउजर मेनु खोल्नुहोस् र “Install app” वा “Add to Home screen” छान्नुहोस्।',
+    langSwapLabel: 'EN',
+    langSwapAria: 'Switch language to English',
+
+    homeHeroTitle: 'ॐ नजिकैका प्रत्यक्ष वैदिक पण्डितहरू',
+    homeHeroSubtitle:
+      'गृह प्रवेश, सत्यनारायण कथा, हवन वा तत्काल पूजाका लागि नक्सामा भएको गोलो चिन्हमा थिच्नुहोस् — सिधै फोन गर्नुहोस् वा शुभ मुहूर्त बुक गर्नुहोस्।',
+    joinAsPandit: 'पण्डित बन्नुहोस्',
+    manageMyGps: 'मेरो GPS व्यवस्थापन',
+    closestLivePandits: 'सबैभन्दा नजिकका पण्डितहरू',
+    onlineCountSuffix: 'उपलब्ध',
+    noLivePanditsTitle: 'अहिले कुनै पण्डितको लाइभ GPS खुलेको छैन',
+    noLivePanditsDesc:
+      'पण्डितहरूले पण्डित सेवामा दर्ता गरी लाइभ GPS अन गर्ने बित्तिकै यहाँ देखिनेछन्।',
+    registerEnableGps: 'दर्ता र GPS अन गर्नुहोस्',
+    viewAndBook: 'हेर्नुहोस् र बुक गर्नुहोस्',
+    dismiss: 'हटाउनुहोस्',
+    retryConnection: 'पुनः प्रयास',
+    authErrorPopup:
+      'Gmail लगइन पूरा हुन सकेन। कृपया पपअप अनुमति दिएर पुनः प्रयास गर्नुहोस्।',
+
+    mapLoadErrorTitle: 'नक्सा लोड हुन सकेन',
+    mapLoadErrorDesc:
+      'कृपया इन्टरनेट जाँच गर्नुहोस् वा नजिकका पण्डितहरू हेर्न वैदिक पण्डित ट्याब खोल्नुहोस्।',
+    mapSearchError: 'स्थान खोज्न सकिएन। पुनः प्रयास गर्नुहोस् वा स्थान छान्न नक्सामा थिच्नुहोस्।',
+    mapSearchRateLimit: 'फेरि खोज्नुअघि केही समय पर्खनुहोस्।',
+    searchPlace: 'स्थान खोज्नुहोस्',
+    panditLiveSingular: 'पण्डित लाइभ',
+    panditLivePlural: 'पण्डित लाइभ',
+    searchCityPlaceholder: 'शहर वा मन्दिर क्षेत्र खोज्नुहोस्...',
+    setOnMap: 'नक्सामा राख्नुहोस्',
+    tapMap: 'नक्सामा थिच्नुहोस्...',
+    myLocation: 'मेरो स्थान',
+    locating: 'खोजिँदै...',
+    tapMapBanner: 'आफ्नो स्थान तोक्न नक्साको कुनै पनि ठाउँमा थिच्नुहोस्',
+    cancel: 'रद्द गर्नुहोस्',
+
+    shubhAvailability: 'शुभ उपलब्धता',
+    liveGps: 'प्रत्यक्ष GPS',
+    verifiedLocation: 'प्रमाणित स्थान',
+    away: 'टाढा',
+    yrsExperience: 'वर्ष वैदिक अनुभव',
+    sacredServicesHeading: 'उपलब्ध पूजा तथा वैदिक अनुष्ठानहरू',
+    shubhMuhuratSlots: 'शुभ मुहूर्त समय',
+    previousGallery: 'विगतका पूजा तथा अनुष्ठानका तस्बिरहरू',
+    loadingPhotos: 'तस्बिरहरू लोड हुँदैछन्...',
+    noPhotosYet: 'अहिलेसम्म विगतका पूजाका तस्बिरहरू राखिएको छैन।',
+    call: 'फोन',
+    bookShubhSlot: 'शुभ समय बुक गर्नुहोस्',
+    close: 'बन्द गर्नुहोस्',
+
+    directoryTitle: 'नजिकका वैदिक पण्डित तथा पुरोहितहरू',
+    directorySubtitle:
+      'तपाईंको स्थानको नजिकको दूरी अनुसार क्रमबद्ध। पूजा, हवन वा कथाका लागि सिधै फोन वा शुभ मुहूर्त बुक गर्नुहोस्।',
+    areYouPanditCta: 'के तपाईं पण्डित हुनुहुन्छ? पण्डित सेवामा जोडिनुहोस्',
+    searchPanditsPlaceholder: 'पण्डितजीको नाम, स्थान वा पूजा खोज्नुहोस्...',
+    allAreas: 'सबै क्षेत्र',
+    within5Km: '५ कि.मि. भित्र',
+    within15Km: '१५ कि.मि. भित्र',
+    allPujasRituals: 'सबै पूजा र अनुष्ठान',
+    panditSingular: 'पण्डित',
+    panditsPlural: 'पण्डितहरू',
+    availableWord: 'उपलब्ध',
+    resetFilters: 'फिल्टर हटाउनुहोस्',
+    noMatchingPandits: 'नजिकै मिल्ने पण्डित फेला परेनन्',
+    noPanditsPublishedDesc:
+      'अहिले कुनै पण्डितले उपलब्धता अन गर्नुभएको छैन। यदि तपाईं पण्डित हुनुहुन्छ भने Gmail बाट लगइन गरी पण्डित सेवामा GPS अन गर्नुहोस्।',
+    expandFiltersDesc: 'खोजी शब्द हटाउनुहोस् वा दूरी फिल्टर बढाउनुहोस्।',
+    registerAsPandit: 'पण्डितको रूपमा दर्ता गर्नुहोस्',
+    shubhAvailable: 'शुभ उपलब्ध',
+    listed: 'सूचीकृत',
+    sacredServicesShort: 'वैदिक सेवाहरू',
+    phoneLabel: 'फोन',
+    callNow: 'फोन गर्नुहोस्',
+    bookSlot: 'बुक गर्नुहोस्',
+    showOnLiveMap: 'लाइभ नक्सामा हेर्नुहोस्',
+
+    bookShubhMuhurat: 'ॐ शुभ मुहूर्त बुकिङ',
+    withPandit: 'पण्डितजी:',
+    pujaRequestSent: 'पूजा संकल्प अनुरोध पठाइयो',
+    pujaRequestSentDesc: 'ले तपाईंको अनुरोध प्राप्त गर्नुभएको छ:',
+    onDateWord: 'मिति',
+    viewPujaBookings: 'मेरा पूजा बुकिङ हेर्नुहोस्',
+    signInToBookDesc:
+      'शुभ मुहूर्त बुक गर्न र स्वीकृति जानकारी पाउन Gmail बाट लगइन गर्नुहोस्:',
+    signInToContinue: 'अगाडि बढ्न Gmail लगइन गर्नुहोस्',
+    orCallDirectly: 'वा अहिले नै सिधै फोन गर्नुहोस्:',
+    ritualNeeded: 'चाहिने पूजा / अनुष्ठान',
+    pujaDate: 'पूजाको मिति',
+    yourPhone: 'तपाईंको फोन नम्बर',
+    preferredSlot: 'इच्छित शुभ मुहूर्त समय',
+    ceremonyAddress: 'पूजा हुने ठेगाना',
+    ceremonyAddressPlaceholder: 'घर नं., टोल, मार्ग, शहर',
+    sankalpNotesOptional: 'संकल्प / सामग्री नोट (ऐच्छिक)',
+    sankalpNotesPlaceholder:
+      'जस्तै: पूजा सामग्री पण्डितजीले नै ल्याइदिनुपर्ने, गोत्र आदि...',
+    sendingRequest: 'अनुरोध पठाउँदै...',
+    confirmPujaRequest: 'पूजा अनुरोध पक्का गर्नुहोस्',
+    errInvalidPhone:
+      'पण्डितजीले सम्पर्क गर्न सक्ने ७–२० अंकको सही फोन नम्बर लेख्नुहोस्।',
+    errInvalidAddress:
+      'कृपया पूजा हुने पूरा ठेगाना (३–२४० अक्षर) लेख्नुहोस्।',
+    errInvalidDate: 'कृपया सही पूजा मिति छान्नुहोस्।',
+    errBookingFailed:
+      'बुकिङ अनुरोध पठाउन सकिएन। कृपया पुनः प्रयास गर्नुहोस्।',
+
+    signedOutBookingsTitle: 'ॐ तपाईंको पूजा बुकिङ र प्रोफाइल',
+    signedOutBookingsDesc:
+      'आगामी पूजा हेर्न, बुकिङ वा प्रोफाइल विवरण सम्पादन/मेटाउन र स्वीकृति सूचना पाउन Gmail बाट लगइन गर्नुहोस्।',
+    myPujaBookingsTitle: 'मेरा पूजा बुकिङहरू',
+    myPujaBookingsDesc:
+      'शुभ मुहूर्त स्वीकृति हेर्नुहोस्, प्रतीक्षारत अनुरोध सच्याउनुहोस् वा आफ्नो विवरण व्यवस्थापन गर्नुहोस्।',
+    hideMyProfile: 'प्रोफाइल लुकाउनुहोस्',
+    editDeleteProfile: 'प्रोफाइल सच्याउनुहोस् / मेटाउनुहोस्',
+    findNearbyPandits: 'नजिकका पण्डित खोज्नुहोस्',
+    myAccountData: 'मेरो खाता र विवरण',
+    displayName: 'पूरा नाम',
+    defaultPhone: 'सम्पर्क फोन नम्बर',
+    saving: 'सुरक्षित हुँदै...',
+    saveProfileChanges: 'प्रोफाइल सुरक्षित गर्नुहोस्',
+    confirmDeleteAllPrompt: 'तपाईंको सबै विवरण स्थायी रूपमा मेटाउने?',
+    deleting: 'मेटिँदैछ...',
+    confirmDeleteAll: 'सबै मेटाउनुहोस्',
+    keepAccount: 'खाता राख्नुहोस्',
+    deleteMyAccountData: 'मेरो खाता विवरण मेटाउनुहोस्',
+    loadingBookings: 'तपाईंको पूजा बुकिङ लोड हुँदैछ...',
+    noBookingsTitle: 'अहिलेसम्म कुनै पूजा अनुरोध छैन',
+    noBookingsDesc:
+      'लाइभ नक्साबाट पण्डितजी छान्नुहोस् र सुविधाजनक शुभ मुहूर्त बुक गर्नुहोस्।',
+    openLiveMap: 'लाइभ नक्सा खोल्नुहोस्',
+    panditLabel: 'पण्डित',
+    dateSlotLabel: 'मिति र समय',
+    sankalpNotesLabel: 'संकल्प / नोट',
+    edit: 'सच्याउनुहोस्',
+    updating: 'अद्यावधिक हुँदै...',
+    confirmDelete: 'मेटाउने पक्का',
+    keep: 'राख्नुहोस्',
+    deleteWord: 'मेटाउनुहोस्',
+    editPujaRequest: 'पूजा अनुरोध सच्याउनुहोस्',
+    saveUpdatedRequest: 'सच्याइएको अनुरोध सुरक्षित गर्नुहोस्',
+    savingChanges: 'सुरक्षित हुँदै...',
+    profileSavedMsg: 'तपाईंको प्रोफाइल विवरण अद्यावधिक भयो।',
+
+    forVerifiedPandits: 'ॐ वैदिक पण्डित तथा पुरोहितहरूका लागि',
+    panditHeroTitle:
+      'नजिकका भक्तजनलाई वैदिक पूजा तथा आध्यात्मिक सेवा प्रदान गर्नुहोस्',
+    panditHeroDesc:
+      'आफ्नो Gmail खाताबाट १ मिनेटमै दर्ता गर्नुहोस्। पूजाका विशेषता, विगतका अनुष्ठानका तस्बिर राख्नुहोस्, उपलब्ध हुँदा लाइभ GPS खोल्नुहोस् र सिधै फोन वा बुकिङ प्राप्त गर्नुहोस्।',
+    signInToRegister: 'दर्ता गर्न Gmail बाट लगइन गर्नुहोस्',
+    adminVerification: 'व्यवस्थापक प्रमाणीकरण',
+    approvalApproved: 'स्वीकृत',
+    approvalPending: 'समीक्षा प्रतीक्षारत',
+    approvalRejected: 'रोकिएको / सुधार आवश्यक',
+    panditControlCenter: 'ॐ पण्डित सेवा नियन्त्रण कक्ष',
+    panditCompleteReg: 'ॐ पण्डित दर्ता पूरा गर्नुहोस्',
+    panditControlDesc:
+      'नजिकै पूजा सेवाका लागि तयार हुँदा आफ्नो लाइभ GPS स्थान अन गर्नुहोस्।',
+    panditRegDesc:
+      'नक्सामा देखिन तल आफ्नो सम्पर्क विवरण र वैदिक विशेषज्ञता भर्नुहोस्।',
+    statusShubhAvailable: 'स्थिति: शुभ उपलब्ध',
+    statusUnavailable: 'स्थिति: अनुपलब्ध',
+    liveGpsOn: 'लाइभ GPS: अन',
+    enableLiveGps: 'लाइभ GPS खोल्नुहोस्',
+    updatePinHere: 'यहाँ पिन अपडेट गर्नुहोस्',
+    purohitDetailsHeading: 'पुरोहित विवरण र वैदिक सेवाहरू',
+    fullNameReq: 'पूरा नाम *',
+    directPhoneReq: 'सम्पर्क फोन नम्बर *',
+    serviceAddressReq: 'सेवा ठेगाना / मन्दिर क्षेत्र *',
+    experienceYrs: 'अनुभव (वर्ष)',
+    shortBioLabel: 'छोटो परिचय (भाषा, वैदिक शाखा र परम्परा)',
+    specializedServicesReq: 'विशेष धार्मिक पूजा तथा सेवाहरू *',
+    addCustomServicePlaceholder: 'थप पूजा सेवा लेख्नुहोस्...',
+    addWord: 'थप्नुहोस्',
+    availableSlotsReq: 'उपलब्ध दैनिक मुहूर्त समय *',
+    latitude: 'अक्षांश (Lat)',
+    longitude: 'देशान्तर (Lng)',
+    savingProfile: 'प्रोफाइल सुरक्षित हुँदै...',
+    saveProfileUpdates: 'प्रोफाइल अपडेट सुरक्षित गर्नुहोस्',
+    publishPanditProfile: 'पण्डित प्रोफाइल प्रकाशित गर्नुहोस्',
+    deletePanditPrompt: 'पण्डित प्रोफाइल र सबै पूजा तस्बिर मेटाउने?',
+    deleteMyPanditProfile: 'मेरो पण्डित प्रोफाइल मेटाउनुहोस्',
+    devoteeRequestsTitle: 'भक्तजनका पूजा अनुरोधहरू',
+    totalWord: 'जम्मा',
+    noIncomingRequests:
+      'अहिलेसम्म कुनै पूजा अनुरोध आएको छैन। नजिकका भक्तजनले देख्न उपलब्धता र लाइभ GPS अन गर्नुहोस्।',
+    fromDevotee: 'भक्तजन:',
+    decline: 'अस्वीकार',
+    accept: 'स्वीकार',
+    markCompleted: 'पूजा सम्पन्न',
+    confirmWord: 'पक्का',
+    previousPhotosTitle: 'विगतका पूजा तथा अनुष्ठानका तस्बिरहरू',
+    previousPhotosDesc:
+      'विगतका पूजा, हवन र संस्कारका तस्बिर राख्नुहोस्। विवरण सच्याउन वा हटाउन मिल्छ।',
+    saveProfileFirstPhotos:
+      'तस्बिर अपलोड गर्न पहिले पण्डित प्रोफाइल सुरक्षित गर्नुहोस्।',
+    photoCaptionPlaceholder: 'छोटो विवरण (जस्तै: प्रातः हवन)',
+    uploadingPhoto: 'तस्बिर अपलोड हुँदैछ...',
+    uploadRitualPhoto: 'पूजा तस्बिर अपलोड गर्नुहोस्',
+    editRitualPhoto: 'पूजा तस्बिर सच्याउनुहोस्',
+    ritualPujaName: 'पूजा / अनुष्ठानको नाम',
+    captionLabel: 'विवरण',
+    savePhotoDetails: 'तस्बिर विवरण सुरक्षित गर्नुहोस्',
+
+    notificationsTitle: 'सूचनाहरू',
+    muteNotificationSound: 'सूचनाको आवाज बन्द गर्नुहोस्',
+    enableNotificationSound: 'सूचनाको आवाज खोल्नुहोस्',
+    enablePushNotifications: 'पृष्ठभूमि सूचना खोल्नुहोस्',
+    disablePushNotifications: 'पृष्ठभूमि सूचना बन्द गर्नुहोस्',
+    pushSetupRequired: 'पुष सूचनाका लागि Firebase सेटअप आवश्यक छ।',
+    pushUnsupported: 'यो ब्राउजरमा पुष सूचना समर्थित छैन।',
+    checkingPushSupport: 'सूचना समर्थन जाँच हुँदैछ...',
+    pushPermissionDenied: 'ब्राउजर सेटिङमा सूचना अनुमति रोकिएको छ।',
+    pushNotificationsFailed: 'पुष सूचना परिवर्तन हुन सकेन। पुनः प्रयास गर्नुहोस्।',
+    unreadWord: 'नपढिएको',
+    markAllRead: 'सबै पढिएको बनाउनुहोस्',
+    noNotificationsYet: 'अहिलेसम्म कुनै सूचना छैन',
+    noNotificationsDesc:
+      'बुकिङ अनुरोध, स्वीकृति र पण्डित प्रमाणीकरणका सूचनाहरू यहाँ तुरुन्तै देखिनेछन्।',
+    justNow: 'भर्खरै',
+    unreadBadge: 'नयाँ',
+    viewDetails: 'विवरण हेर्नुहोस्',
+    markRead: 'पढियो',
+
+    adminRestrictedTitle: 'व्यवस्थापक पहुँच सीमित छ',
+    adminRestrictedDesc: 'यस इमेलबाट Gmail लगइन गर्नुहोस्:',
+    adminConsoleTag: 'ॐ प्रमाणित व्यवस्थापक कक्ष',
+    adminPanelTitle: 'घरमापूजा व्यवस्थापक प्यानल',
+    adminPanelSubtitle:
+      'पण्डित प्रोफाइल स्वीकृति, प्रयोगकर्ता/बुकिङ व्यवस्थापन र सूचना पठाउनुहोस्।',
+    statPandits: 'पण्डित',
+    statPanditPending: 'प्रतीक्षारत पण्डित',
+    statUsers: 'प्रयोगकर्ता',
+    statPendingPujas: 'प्रतीक्षारत पूजा',
+    tabSendNotice: 'सूचना पठाउनुहोस्',
+    adminSearchPlaceholder: 'नाम, फोन, इमेल वा पूजा खोज्नुहोस्...',
+    loadingPlatformRecords: 'सबै विवरण लोड हुँदैछ...',
+    approve: 'स्वीकृत गर्नुहोस्',
+    reject: 'अस्वीकृत',
+    approveBooking: 'बुकिङ स्वीकृत गर्नुहोस्',
+    sendNotificationTitle: 'प्रयोगकर्ता वा पण्डितलाई सूचना पठाउनुहोस्',
+    recipientLabel: 'प्राप्तकर्ता',
+    selectRecipient: 'प्राप्तकर्ता छान्नुहोस्...',
+    allPanditsOption: 'सबै पण्डितहरू',
+    allUsersOption: 'सबै प्रयोगकर्ताहरू',
+    titleLabel: 'शीर्षक',
+    messageLabel: 'सन्देश',
+    sendNotificationBtn: 'सूचना पठाउनुहोस्',
+    sendingWord: 'पठाउँदै...',
+    allFilter: 'सबै',
+
+    todayWord: 'आज',
+    prevMonth: 'अघिल्लो महिना',
+    nextMonth: 'अर्को महिना',
+    dateBlockedByPandit:
+      'पण्डितजीले यो पूरा मिति उपलब्ध नहुने भनी बन्द गर्नुभएको छ। कृपया अर्को मिति छान्नुहोस्।',
+    allSlotsBlockedOnDate:
+      'यस मितिका सबै मुहूर्त समय बन्द छन्। कृपया अर्को मिति छान्नुहोस्।',
+    slotUnavailable: 'बन्द',
+    upcomingUnavailableDates: 'बन्द मितिहरू:',
+    bsCalendarLabel: 'वि.सं. (BS)',
+    adCalendarLabel: 'इ.सं. (AD)',
+    pujaDateBs: 'पूजा मिति (नेपाली वि.सं. पात्रो)',
+    changePhoto: 'प्रोफाइल फोटो फेर्नुहोस्',
+    useGmailPhoto: 'Gmail फोटो राख्नुहोस्',
+    panditPhotoLabel: 'पण्डित प्रोफाइल फोटो',
+  },
+};
+
+const LanguageContext = createContext({
+  lang: 'en',
+  setLang: () => {},
+  toggleLang: () => {},
+  t: TRANSLATIONS.en,
+});
+
+export function LanguageProvider({ children }) {
+  const [lang, setLangState] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      return saved === 'ne' ? 'ne' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // ignore storage errors
+    }
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const setLang = (next) => setLangState(next);
+  const toggleLang = () => setLangState((prev) => (prev === 'en' ? 'ne' : 'en'));
+
+  return (
+    <LanguageContext.Provider
+      value={{
+        lang,
+        setLang,
+        toggleLang,
+        t: TRANSLATIONS[lang],
+      }}
+    >
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useI18n() {
+  return useContext(LanguageContext);
+}
+
+export function translateService(service, lang) {
+  if (lang === 'en') return service;
+  return SERVICE_NE[service] || service;
+}
+
+export function translateSlot(slot, lang) {
+  if (lang === 'en') return slot;
+  return SLOT_NE[slot] || slot;
+}
+
+export function translateBookingStatus(status, lang) {
+  if (lang === 'en') {
+    const map = {
+      pending: 'Pending Confirmation',
+      confirmed: 'Confirmed',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    };
+    return map[status] || status;
+  }
+  const mapNe = {
+    pending: 'स्वीकृति प्रतीक्षारत',
+    confirmed: 'स्वीकृत',
+    completed: 'सम्पन्न',
+    cancelled: 'रद्द',
+  };
+  return mapNe[status] || status;
+}
+
+export function translateApprovalStatus(status, lang) {
+  if (lang === 'en') {
+    const map = {
+      pending: 'Pending',
+      approved: 'Approved',
+      rejected: 'Rejected',
+    };
+    return map[status] || status;
+  }
+  const mapNe = {
+    pending: 'प्रतीक्षारत',
+    approved: 'स्वीकृत',
+    rejected: 'अस्वीकृत',
+  };
+  return mapNe[status] || status;
+}
+
+export function translateNotificationType(type, lang) {
+  if (lang === 'en') {
+    const map = {
+      booking_request: 'New Request',
+      booking_approved: 'Approved',
+      booking_declined: 'Declined',
+      booking_completed: 'Completed',
+      booking_cancelled: 'Cancelled',
+      booking_updated: 'Updated',
+      pandit_pending_approval: 'Pandit Review',
+      pandit_approved: 'Verified',
+      pandit_rejected: 'Action Needed',
+      admin_notice: 'Admin Notice',
+    };
+    return map[type] || 'Update';
+  }
+  const mapNe = {
+    booking_request: 'नयाँ अनुरोध',
+    booking_approved: 'स्वीकृत',
+    booking_declined: 'अस्वीकृत',
+    booking_completed: 'सम्पन्न',
+    booking_cancelled: 'रद्द',
+    booking_updated: 'अद्यावधिक',
+    pandit_pending_approval: 'पण्डित समीक्षा',
+    pandit_approved: 'प्रमाणित',
+    pandit_rejected: 'सुधार आवश्यक',
+    admin_notice: 'प्रशासन सूचना',
+  };
+  return mapNe[type] || 'सूचना';
+}
+
+const MONTHS_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const MONTHS_NE = [
+  'जनवरी',
+  'फेब्रुअरी',
+  'मार्च',
+  'अप्रिल',
+  'मे',
+  'जुन',
+  'जुलाई',
+  'अगस्ट',
+  'सेप्टेम्बर',
+  'अक्टोबर',
+  'नोभेम्बर',
+  'डिसेम्बर',
+];
+
+export function getMonthYearLabel(year, monthIndex, lang) {
+  const m = lang === 'ne' ? MONTHS_NE[monthIndex] : MONTHS_EN[monthIndex];
+  return `${m} ${year}`;
+}
+
+export function getWeekdayLabels(lang) {
+  if (lang === 'ne') {
+    return ['आइत', 'सोम', 'मंगल', 'बुध', 'बिहि', 'शुक्र', 'शनि'];
+  }
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+}

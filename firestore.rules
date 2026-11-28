@@ -1,0 +1,389 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'adhikaripradeep11@gmail.com';
+    }
+
+    function isValidPhone(phone) {
+      return phone is string && phone.size() >= 7 && phone.size() <= 20 && phone.matches('^[0-9+\\-\\s()]{7,20}$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPandit(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'address', 'phone', 'services', 'availableSlots', 'isAvailable', 'gpsEnabled', 'lat', 'lng', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'address', 'phone', 'services', 'availableSlots', 'experienceYears', 'bio', 'approvalStatus', 'isAvailable', 'gpsEnabled', 'lat', 'lng', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 240
+        && isValidPhone(data.phone)
+        && data.services is list && data.services.size() >= 1 && data.services.size() <= 15
+        && data.services[0] is string && data.services[0].size() >= 1 && data.services[0].size() <= 80
+        && data.availableSlots is list && data.availableSlots.size() >= 1 && data.availableSlots.size() <= 8
+        && data.availableSlots[0] is string && data.availableSlots[0].size() >= 1 && data.availableSlots[0].size() <= 60
+        && (!('experienceYears' in data) || (data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 80))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('approvalStatus' in data) || data.approvalStatus in ['pending', 'approved', 'rejected'])
+        && data.isAvailable is bool
+        && data.gpsEnabled is bool
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRitualPhoto(data) {
+      return data.keys().hasAll(['panditUid', 'imageData', 'caption', 'serviceName', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['panditUid', 'imageData', 'caption', 'serviceName', 'isPublic', 'createdAt'])
+        && isValidId(data.panditUid)
+        && data.imageData is string && data.imageData.size() >= 10 && data.imageData.size() <= 250000
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 120
+        && data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 80
+        && data.isPublic is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBlockedSchedule(data) {
+      return data.keys().hasAll(['panditUid', 'date', 'blockAllDay', 'blockedSlots', 'note', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['panditUid', 'date', 'blockAllDay', 'blockedSlots', 'note', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.panditUid)
+        && isValidDateStr(data.date)
+        && data.blockAllDay is bool
+        && data.blockedSlots is list && data.blockedSlots.size() <= 8
+        && (data.blockedSlots.size() == 0 || (data.blockedSlots[0] is string && data.blockedSlots[0].size() >= 1 && data.blockedSlots[0].size() <= 60))
+        && data.note is string && data.note.size() <= 120
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['userId', 'userName', 'userPhone', 'userEmail', 'panditId', 'panditName', 'panditPhone', 'serviceType', 'scheduledDate', 'timeSlot', 'ceremonyAddress', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'panditId', 'panditName', 'panditPhone', 'serviceType', 'scheduledDate', 'timeSlot', 'ceremonyAddress', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.panditId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && isValidPhone(data.userPhone)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120
+        && data.panditName is string && data.panditName.size() >= 1 && data.panditName.size() <= 100
+        && isValidPhone(data.panditPhone)
+        && data.serviceType is string && data.serviceType.size() >= 1 && data.serviceType.size() <= 80
+        && data.scheduledDate is string && data.scheduledDate.size() == 10 && data.scheduledDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.timeSlot is string && data.timeSlot.size() >= 1 && data.timeSlot.size() <= 60
+        && data.ceremonyAddress is string && data.ceremonyAddress.size() >= 3 && data.ceremonyAddress.size() <= 240
+        && data.notes is string && data.notes.size() <= 500
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['recipientUid', 'actorUid', 'actorName', 'type', 'title', 'message', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['recipientUid', 'actorUid', 'actorName', 'type', 'title', 'message', 'relatedId', 'isRead', 'createdAt'])
+        && isValidId(data.recipientUid)
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.type in [
+          'booking_request',
+          'booking_approved',
+          'booking_declined',
+          'booking_completed',
+          'booking_cancelled',
+          'booking_updated',
+          'pandit_pending_approval',
+          'pandit_approved',
+          'pandit_rejected',
+          'admin_notice'
+        ]
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 400
+        && (!('relatedId' in data) || (data.relatedId is string && data.relatedId.size() <= 128))
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (Owner PII + Verified Admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && (request.auth.uid == userId || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'phone', 'updatedAt'])
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    // --- Collection: /pandits/{panditId} ---
+    match /pandits/{panditId} {
+      allow get: if isValidId(panditId) && (
+        (isSignedIn() && (request.auth.uid == panditId || isAdmin()))
+        || (resource != null && existing().isAvailable == true)
+      );
+      allow list: if existing().isAvailable == true || (isSignedIn() && (existing().uid == request.auth.uid || isAdmin()));
+
+      allow create: if isVerified()
+        && isValidId(panditId)
+        && isValidPandit(incoming())
+        && (request.auth.uid == panditId || isAdmin())
+        && incoming().uid == panditId
+        && (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'pending' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(panditId)
+        && isValidPandit(incoming())
+        && (request.auth.uid == panditId || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          ||
+          (
+            request.auth.uid == panditId
+            && (
+              // Action: Update live GPS and availability status
+              incoming().diff(existing()).affectedKeys().hasOnly(['isAvailable', 'gpsEnabled', 'lat', 'lng', 'updatedAt'])
+              ||
+              // Action: Update full Pandit profile details (cannot modify approvalStatus)
+              incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'address', 'phone', 'services', 'availableSlots', 'experienceYears', 'bio', 'photoURL', 'isAvailable', 'gpsEnabled', 'lat', 'lng', 'updatedAt'])
+            )
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(panditId) && (request.auth.uid == panditId || isAdmin());
+
+      // --- Subcollection: /pandits/{panditId}/ritualPhotos/{photoId} ---
+      match /ritualPhotos/{photoId} {
+        allow get: if isValidId(panditId) && isValidId(photoId) && (
+          (isSignedIn() && (request.auth.uid == panditId || isAdmin()))
+          || (resource != null && existing().isPublic == true)
+        );
+        allow list: if existing().isPublic == true || (isSignedIn() && (existing().panditUid == request.auth.uid || isAdmin()));
+
+        allow create: if isVerified()
+          && isValidId(panditId)
+          && isValidId(photoId)
+          && isValidRitualPhoto(incoming())
+          && (request.auth.uid == panditId || isAdmin())
+          && incoming().panditUid == panditId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/pandits/$(panditId));
+
+        allow update: if isVerified()
+          && isValidId(panditId)
+          && isValidId(photoId)
+          && isValidRitualPhoto(incoming())
+          && (request.auth.uid == panditId || isAdmin())
+          && incoming().panditUid == existing().panditUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'serviceName', 'isPublic']);
+
+        allow delete: if isVerified()
+          && isValidId(panditId)
+          && isValidId(photoId)
+          && (request.auth.uid == panditId || isAdmin());
+      }
+
+      // --- Subcollection: /pandits/{panditId}/blockedSchedule/{dateId} ---
+      match /blockedSchedule/{dateId} {
+        allow get: if isValidId(panditId) && isValidDateStr(dateId) && (
+          (isSignedIn() && (request.auth.uid == panditId || isAdmin()))
+          || (resource != null && existing().isPublic == true)
+        );
+        allow list: if existing().isPublic == true || (isSignedIn() && (existing().panditUid == request.auth.uid || isAdmin()));
+
+        allow create: if isVerified()
+          && isValidId(panditId)
+          && isValidDateStr(dateId)
+          && isValidBlockedSchedule(incoming())
+          && (request.auth.uid == panditId || isAdmin())
+          && incoming().panditUid == panditId
+          && incoming().date == dateId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/pandits/$(panditId));
+
+        allow update: if isVerified()
+          && isValidId(panditId)
+          && isValidDateStr(dateId)
+          && isValidBlockedSchedule(incoming())
+          && (request.auth.uid == panditId || isAdmin())
+          && incoming().panditUid == existing().panditUid
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['blockAllDay', 'blockedSlots', 'note', 'isPublic', 'updatedAt']);
+
+        allow delete: if isVerified()
+          && isValidId(panditId)
+          && isValidDateStr(dateId)
+          && (request.auth.uid == panditId || isAdmin());
+      }
+    }
+
+    // --- Collection: /bookings/{bookingId} ---
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (
+        existing().userId == request.auth.uid || existing().panditId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || existing().panditId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/pandits/$(incoming().panditId));
+
+      allow update: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().userId == existing().userId
+        && incoming().panditId == existing().panditId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          ||
+          (
+            !(existing().status in ['completed', 'cancelled'])
+            && (
+              // Action: User edits their pending booking details
+              (
+                existing().userId == request.auth.uid
+                && existing().status == 'pending'
+                && incoming().status == 'pending'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['serviceType', 'scheduledDate', 'timeSlot', 'ceremonyAddress', 'notes', 'userPhone', 'updatedAt'])
+              )
+              ||
+              // Action: User cancels their own pending/confirmed booking
+              (
+                existing().userId == request.auth.uid
+                && existing().status in ['pending', 'confirmed']
+                && incoming().status == 'cancelled'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Action: Pandit confirms or declines a pending booking
+              (
+                existing().panditId == request.auth.uid
+                && existing().status == 'pending'
+                && incoming().status in ['confirmed', 'cancelled']
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Action: Pandit marks a confirmed booking as completed or cancelled
+              (
+                existing().panditId == request.auth.uid
+                && existing().status == 'confirmed'
+                && incoming().status in ['completed', 'cancelled']
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(bookingId) && (
+        existing().userId == request.auth.uid || existing().panditId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // --- Collection: /notifications/{notificationId} ---
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (
+        existing().recipientUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().recipientUid == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().isRead == false
+        && incoming().createdAt == request.time
+        && (incoming().actorUid == request.auth.uid || isAdmin());
+
+      allow update: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && (existing().recipientUid == request.auth.uid || isAdmin())
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().actorUid == existing().actorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isVerified() && isValidId(notificationId) && (
+        existing().recipientUid == request.auth.uid || isAdmin()
+      );
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PanditSetu",
+  "description": "Connect instantly with nearby Pandits via live GPS tracking, direct phone calling, ritual photo galleries, and slot booking.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
