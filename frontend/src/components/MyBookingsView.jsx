@@ -5,6 +5,7 @@ import {
   Edit3,
   MapPin,
   Phone,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import {
 } from '../lib/i18n.jsx';
 import { NepaliCalendarPicker } from './NepaliCalendarPicker.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
+import { PanditRatingSummary } from './PanditRatingSummary.jsx';
 
 const STATUS_STYLE = {
   pending: 'text-red-900 bg-amber-100 border-amber-300',
@@ -47,6 +49,10 @@ export function MyBookingsView({
 }) {
   const { lang, t } = useI18n();
   const [updatingId, setUpdatingId] = useState(null);
+  const [reviewDrafts, setReviewDrafts] = useState({});
+  const [reviewErrors, setReviewErrors] = useState({});
+  const [reviewSubmittingId, setReviewSubmittingId] = useState(null);
+  const [savedReviews, setSavedReviews] = useState({});
   const [confirmDeleteBookingId, setConfirmDeleteBookingId] = useState(null);
 
   const [displayName, setDisplayName] = useState('');
@@ -151,6 +157,42 @@ export function MyBookingsView({
       console.error('Cancel booking failed:', err);
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleSubmitReview = async (bk) => {
+    const draft = reviewDrafts[bk.id] || { rating: 0, comment: '' };
+    if (!draft.rating) {
+      setReviewErrors((prev) => ({ ...prev, [bk.id]: t.ratingRequired }));
+      return;
+    }
+
+    setReviewSubmittingId(bk.id);
+    setReviewErrors((prev) => ({ ...prev, [bk.id]: '' }));
+    try {
+      const result = await apiRequest(`/api/bookings/${bk.id}/review`, {
+        method: 'POST',
+        authRequired: true,
+        body: {
+          rating: draft.rating,
+          comment: draft.comment.trim().slice(0, VALIDATION_LIMITS.REVIEW_COMMENT_MAX),
+        },
+      });
+      setSavedReviews((prev) => ({
+        ...prev,
+        [bk.id]: {
+          rating: result.booking.rating,
+          comment: result.booking.reviewComment || '',
+        },
+      }));
+      triggerDataRefresh('bookings');
+    } catch (err) {
+      setReviewErrors((prev) => ({
+        ...prev,
+        [bk.id]: err instanceof Error ? err.message : t.reviewSubmitFailed,
+      }));
+    } finally {
+      setReviewSubmittingId(null);
     }
   };
 
@@ -438,6 +480,109 @@ export function MyBookingsView({
                 <p className="text-xs text-stone-700 bg-[#FFF8EB] border border-amber-200 rounded-xl px-3 py-2">
                   {t.sankalpNotesLabel}: {bk.notes}
                 </p>
+              )}
+
+              {bk.status === 'completed' && bk.completedBy !== 'admin' && (
+                <div className="bg-[#FFF8EB] border border-amber-300 rounded-xl p-3.5 space-y-3">
+                  {(() => {
+                    const review = bk.rating
+                      ? { rating: bk.rating, comment: bk.reviewComment || '' }
+                      : savedReviews[bk.id];
+                    if (review) {
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-xs font-bold text-red-900">
+                              {t.reviewSubmitted}
+                            </h3>
+                            <PanditRatingSummary
+                              ratingAverage={review.rating}
+                              ratingCount={1}
+                            />
+                          </div>
+                          {review.comment && (
+                            <p className="text-xs text-stone-700 whitespace-pre-wrap break-words">
+                              {review.comment}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    const draft = reviewDrafts[bk.id] || { rating: 0, comment: '' };
+                    return (
+                      <>
+                        <h3 className="text-xs font-bold text-red-900">
+                          {t.leaveReview}
+                        </h3>
+                        <div
+                          className="flex items-center gap-1"
+                          role="group"
+                          aria-label={t.leaveReview}
+                        >
+                          {[1, 2, 3, 4, 5].map((rating) => (
+                            <button
+                              key={rating}
+                              type="button"
+                              disabled={reviewSubmittingId === bk.id}
+                              onClick={() => {
+                                setReviewDrafts((prev) => ({
+                                  ...prev,
+                                  [bk.id]: { ...draft, rating },
+                                }));
+                                setReviewErrors((prev) => ({ ...prev, [bk.id]: '' }));
+                              }}
+                              aria-label={t.rateStarAria.replace(
+                                '{rating}',
+                                String(rating)
+                              )}
+                              aria-pressed={draft.rating === rating}
+                              className="p-1 text-amber-500 disabled:opacity-60"
+                            >
+                              <Star
+                                className={`w-6 h-6 ${
+                                  rating <= draft.rating ? 'fill-amber-400' : ''
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                        <label className="block text-xs font-semibold text-red-950">
+                          {t.reviewCommentLabel}
+                          <textarea
+                            rows={3}
+                            maxLength={VALIDATION_LIMITS.REVIEW_COMMENT_MAX}
+                            value={draft.comment}
+                            onChange={(e) =>
+                              setReviewDrafts((prev) => ({
+                                ...prev,
+                                [bk.id]: { ...draft, comment: e.target.value },
+                              }))
+                            }
+                            placeholder={t.reviewCommentPlaceholder}
+                            className="mt-1.5 w-full resize-y px-3 py-2.5 bg-white border border-amber-300 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-red-800"
+                          />
+                        </label>
+                        {reviewErrors[bk.id] && (
+                          <p role="alert" className="text-xs text-red-800">
+                            {reviewErrors[bk.id]}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          disabled={reviewSubmittingId === bk.id}
+                          onClick={() => void handleSubmitReview(bk)}
+                          className="px-4 py-2 bg-red-800 text-amber-50 rounded-xl text-xs font-semibold hover:bg-red-900 disabled:opacity-60 min-h-[40px]"
+                        >
+                          {reviewSubmittingId === bk.id
+                            ? t.submittingReview
+                            : t.submitReview}
+                        </button>
+                      </>
+                    );
+                  })()}
+                </div>
               )}
 
               <div className="pt-3 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2.5">

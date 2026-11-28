@@ -163,6 +163,7 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
         return;
       }
       booking.status = requestedStatus;
+      booking.completedBy = requestedStatus === 'completed' ? 'pandit' : null;
       await booking.save();
 
       const notifMap = {
@@ -294,6 +295,65 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     }
 
     res.status(403).json({ error: 'Unauthorized booking update.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Devotee: rate a booking after the Pandit marks it completed
+router.post('/:id/review', requireAuth, async (req, res, next) => {
+  try {
+    const rating = req.body?.rating;
+    const comment = asString(
+      req.body?.comment,
+      VALIDATION_LIMITS.REVIEW_COMMENT_MAX
+    );
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      res.status(400).json({ error: 'Rating must be a whole number from 1 to 5.' });
+      return;
+    }
+
+    const booking = await BookingModel.findById(req.params.id);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    if (booking.userId !== req.user.uid) {
+      res.status(403).json({ error: 'You cannot review this booking.' });
+      return;
+    }
+    if (booking.status !== 'completed' || booking.completedBy === 'admin') {
+      res.status(409).json({ error: 'Only a Pandit-completed booking can be reviewed.' });
+      return;
+    }
+    if (booking.rating !== null && booking.rating !== undefined) {
+      res.status(409).json({ error: 'This booking has already been rated.' });
+      return;
+    }
+
+    const updated = await BookingModel.findOneAndUpdate(
+      {
+        _id: booking._id,
+        userId: req.user.uid,
+        status: 'completed',
+        completedBy: { $ne: 'admin' },
+        rating: null,
+      },
+      {
+        $set: {
+          rating,
+          reviewComment: comment,
+          reviewedAt: new Date(),
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      res.status(409).json({ error: 'This booking has already been rated.' });
+      return;
+    }
+
+    res.status(201).json({ booking: serializeDoc(updated) });
   } catch (err) {
     next(err);
   }

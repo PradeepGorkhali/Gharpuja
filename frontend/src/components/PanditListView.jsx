@@ -4,6 +4,7 @@ import { RITUAL_SERVICES } from '../constants.js';
 import { calculateDistanceKm, formatDistance } from '../lib/geo.js';
 import { translateService, useI18n } from '../lib/i18n.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
+import { PanditRatingSummary } from './PanditRatingSummary.jsx';
 
 export function PanditListView({
   pandits,
@@ -199,6 +200,12 @@ export function PanditListView({
                       <h2 className="font-display text-lg font-semibold text-red-950 truncate">
                         {pandit.fullName}
                       </h2>
+                      <div className="mt-1">
+                        <PanditRatingSummary
+                          ratingAverage={pandit.ratingAverage}
+                          ratingCount={pandit.ratingCount}
+                        />
+                      </div>
                     </div>
                   </div>
                   {hasUserGps && (

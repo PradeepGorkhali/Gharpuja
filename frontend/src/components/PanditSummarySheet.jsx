@@ -6,6 +6,7 @@ import { formatBookingDateDual } from '../lib/bsDate.js';
 import { translateService, translateSlot, useI18n } from '../lib/i18n.jsx';
 import { NepaliCalendarPicker } from './NepaliCalendarPicker.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
+import { PanditRatingSummary } from './PanditRatingSummary.jsx';
 
 export function PanditSummarySheet({
   pandit,
@@ -16,7 +17,9 @@ export function PanditSummarySheet({
 }) {
   const { lang, t } = useI18n();
   const [photos, setPhotos] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [loadingPhotos, setLoadingPhotos] = useState(true);
+  const [loadingReviews, setLoadingReviews] = useState(true);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const [blockedDates, setBlockedDates] = useState([]);
   const [blockedMap, setBlockedMap] = useState({});
@@ -24,11 +27,16 @@ export function PanditSummarySheet({
 
   const loadDetails = useCallback(async () => {
     try {
-      const [photosRes, schedRes] = await Promise.all([
+      const [photosRes, schedRes, reviewsRes] = await Promise.all([
         apiRequest(`/api/pandits/${pandit.uid}/photos`),
         apiRequest(`/api/pandits/${pandit.uid}/blocked-schedule`),
+        apiRequest(`/api/pandits/${pandit.uid}/reviews`).catch((err) => {
+          console.error('Could not load Pandit reviews:', err);
+          return null;
+        }),
       ]);
       setPhotos(photosRes.photos || []);
+      setReviews(reviewsRes?.reviews || []);
       const todayStr = getTodayDateString();
       const entries = schedRes.entries || [];
       const nextBlockedMap = {};
@@ -42,14 +50,17 @@ export function PanditSummarySheet({
         .slice(0, 4);
       setBlockedDates(upcomingAllDay);
     } catch (err) {
-      console.error('Could not load Pandit gallery/schedule:', err);
+      console.error('Could not load Pandit profile details:', err);
     } finally {
       setLoadingPhotos(false);
+      setLoadingReviews(false);
     }
   }, [pandit.uid]);
 
   useEffect(() => {
     setLoadingPhotos(true);
+    setLoadingReviews(true);
+    setReviews([]);
     void loadDetails();
     const handler = () => void loadDetails();
     window.addEventListener(DATA_REFRESH_EVENT, handler);
@@ -165,6 +176,39 @@ export function PanditSummarySheet({
               </div>
             ) : (
               <p className="text-xs text-stone-600">{t.noPreferredShubhSlots}</p>
+            )}
+          </div>
+
+          <div className="bg-[#FFF8EB] border border-amber-200 rounded-xl p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-red-900">
+                {t.customerReviewsHeading}
+              </h3>
+              <PanditRatingSummary
+                ratingAverage={pandit.ratingAverage}
+                ratingCount={pandit.ratingCount}
+              />
+            </div>
+            {loadingReviews ? (
+              <p className="text-xs text-stone-600">{t.loading}</p>
+            ) : reviews.length === 0 ? (
+              <p className="text-xs text-stone-600">{t.noReviewsYet}</p>
+            ) : (
+              <div className="space-y-2.5">
+                {reviews.map((review) => (
+                  <article
+                    key={review.id}
+                    className="bg-white border border-amber-200 rounded-lg p-3 space-y-1.5"
+                  >
+                    <PanditRatingSummary ratingAverage={review.rating} ratingCount={1} />
+                    {review.comment && (
+                      <p className="text-xs text-stone-700 whitespace-pre-wrap break-words">
+                        {review.comment}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
             )}
           </div>
 

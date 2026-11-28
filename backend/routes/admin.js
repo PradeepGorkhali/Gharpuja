@@ -222,7 +222,12 @@ router.patch('/bookings/:id/status', async (req, res, next) => {
 
     const booking = await BookingModel.findByIdAndUpdate(
       req.params.id,
-      { $set: { status: nextStatus } },
+      {
+        $set: {
+          status: nextStatus,
+          completedBy: nextStatus === 'completed' ? 'admin' : null,
+        },
+      },
       { new: true }
     );
     if (!booking) {

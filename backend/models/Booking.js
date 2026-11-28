@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { VALIDATION_LIMITS } from '../config/constants.js';
 
 const bookingSchema = new mongoose.Schema(
   {
@@ -19,6 +20,14 @@ const bookingSchema = new mongoose.Schema(
       enum: ['pending', 'confirmed', 'completed', 'cancelled'],
       default: 'pending',
     },
+    completedBy: { type: String, enum: ['pandit', 'admin'], default: null },
+    rating: { type: Number, min: 1, max: 5, default: null },
+    reviewComment: {
+      type: String,
+      default: '',
+      maxlength: VALIDATION_LIMITS.REVIEW_COMMENT_MAX,
+    },
+    reviewedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

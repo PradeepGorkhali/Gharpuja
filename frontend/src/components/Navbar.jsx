@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Bell,
   CalendarCheck,
-  Download,
   Languages,
   ListFilter,
   LogOut,
@@ -23,10 +22,6 @@ export function Navbar({
   pendingRequestCount,
   unreadNotificationCount,
   onOpenNotifications,
-  showInstallButton,
-  onInstallApp,
-  installInstructionsOpen,
-  onDismissInstallInstructions,
 }) {
   const { lang, toggleLang, t } = useI18n();
 
@@ -39,42 +34,6 @@ export function Navbar({
 
   return (
     <>
-      {showInstallButton && (
-        <div className="fixed bottom-16 md:bottom-4 right-3 z-[60]">
-          {installInstructionsOpen && (
-            <div
-              id="install-app-instructions"
-              role="status"
-              aria-live="polite"
-              className="absolute bottom-full right-0 mb-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-amber-300 bg-[#FFFDF7] p-4 text-xs text-stone-800 shadow-xl"
-            >
-              <div className="flex items-start gap-3">
-                <p className="flex-1">{t.installAppInstructions}</p>
-                <button
-                  type="button"
-                  onClick={onDismissInstallInstructions}
-                  aria-label={t.close}
-                  className="text-red-800 font-semibold"
-                >
-                  {t.close}
-                </button>
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={onInstallApp}
-            aria-label={t.installApp}
-            aria-expanded={installInstructionsOpen}
-            aria-controls="install-app-instructions"
-            className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full border border-red-900 bg-red-800 text-amber-50 text-sm font-semibold shadow-lg hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
-          >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>{t.installApp}</span>
-          </button>
-        </div>
-      )}
-
       <header className="sticky top-0 z-40 bg-[#FFF8EB]/95 backdrop-blur-md border-b border-amber-300/80 border-t-4 border-t-red-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-8">
           <button

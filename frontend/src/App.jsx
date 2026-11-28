@@ -12,6 +12,7 @@ import { PanditMap } from './components/PanditMap.jsx';
 import { PanditPortalView } from './components/PanditPortalView.jsx';
 import { PanditSummarySheet } from './components/PanditSummarySheet.jsx';
 import { PanditAvatar } from './components/PanditAvatar.jsx';
+import { PanditRatingSummary } from './components/PanditRatingSummary.jsx';
 import { ADMIN_EMAIL } from './constants.js';
 import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from './lib/api.js';
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase.js';
@@ -45,10 +46,6 @@ function GharmaPujaApp() {
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState('');
   const pushSyncedUserRef = useRef('');
-  const [isAndroidDevice, setIsAndroidDevice] = useState(false);
-  const [isAppInstalled, setIsAppInstalled] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState(null);
-  const [installInstructionsOpen, setInstallInstructionsOpen] = useState(false);
 
   const [userLocation, setUserLocation] = useState(DEFAULT_MAP_CENTER);
   const [hasUserGps, setHasUserGps] = useState(false);
@@ -83,49 +80,6 @@ function GharmaPujaApp() {
   const isAdmin = Boolean(
     user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
   );
-
-  useEffect(() => {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
-    setIsAndroidDevice(/Android/i.test(window.navigator.userAgent));
-    setIsAppInstalled(standalone);
-
-    const handleBeforeInstallPrompt = (event) => {
-      event.preventDefault();
-      setInstallPrompt(event);
-    };
-    const handleAppInstalled = () => {
-      setIsAppInstalled(true);
-      setInstallPrompt(null);
-      setInstallInstructionsOpen(false);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, []);
-
-  const handleInstallApp = useCallback(async () => {
-    if (!installPrompt) {
-      setInstallInstructionsOpen(true);
-      return;
-    }
-
-    try {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') setIsAppInstalled(true);
-      setInstallPrompt(null);
-    } catch (error) {
-      console.error('Could not open the app install prompt:', error);
-      setInstallPrompt(null);
-      setInstallInstructionsOpen(true);
-    }
-  }, [installPrompt]);
 
   useEffect(() => {
     let active = true;
@@ -477,10 +431,6 @@ function GharmaPujaApp() {
         pendingRequestCount={pendingRequestCount}
         unreadNotificationCount={unreadNotificationCount}
         onOpenNotifications={() => setNotificationsOpen(true)}
-        showInstallButton={isAndroidDevice && !isAppInstalled}
-        onInstallApp={handleInstallApp}
-        installInstructionsOpen={installInstructionsOpen}
-        onDismissInstallInstructions={() => setInstallInstructionsOpen(false)}
       />
 
       {authError && (
@@ -639,6 +589,12 @@ function GharmaPujaApp() {
                                       .slice(0, 3)
                                       .map((s) => translateService(s, lang))
                                       .join(' · ')}
+                                  </span>
+                                  <span className="block mt-1">
+                                    <PanditRatingSummary
+                                      ratingAverage={pandit.ratingAverage}
+                                      ratingCount={pandit.ratingCount}
+                                    />
                                   </span>
                                 </span>
                               </button>

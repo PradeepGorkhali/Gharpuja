@@ -13,6 +13,7 @@ import {
   requireAuth,
 } from '../middleware/auth.js';
 import { BlockedScheduleModel } from '../models/BlockedSchedule.js';
+import { BookingModel } from '../models/Booking.js';
 import { PanditModel } from '../models/Pandit.js';
 import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
@@ -20,6 +21,27 @@ import { sanitizePhotoUrl } from '../utils/photo.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
 
 const router = express.Router();
+
+async function getRatingSummaries(panditUids) {
+  if (panditUids.length === 0) return new Map();
+  const summaries = await BookingModel.aggregate([
+    {
+      $match: {
+        panditId: { $in: panditUids },
+        status: 'completed',
+        rating: { $gte: 1, $lte: 5 },
+      },
+    },
+    {
+      $group: {
+        _id: '$panditId',
+        ratingAverage: { $avg: '$rating' },
+        ratingCount: { $sum: 1 },
+      },
+    },
+  ]);
+  return new Map(summaries.map((summary) => [summary._id, summary]));
+}
 
 // Public: list all currently available non-rejected Pandits
 router.get('/', async (_req, res, next) => {
@@ -40,8 +62,12 @@ router.get('/', async (_req, res, next) => {
         sanitizePhotoUrl(account.photoURL),
       ])
     );
+    const ratings = await getRatingSummaries(serialized.map((pandit) => pandit.uid));
     serialized.forEach((pandit) => {
       pandit.photoURL = userPhotos.get(pandit.uid) || '';
+      const summary = ratings.get(pandit.uid);
+      pandit.ratingAverage = summary?.ratingAverage || 0;
+      pandit.ratingCount = summary?.ratingCount || 0;
     });
 
     res.json({ pandits: serialized });
@@ -57,6 +83,10 @@ router.get('/me', requireAuth, async (req, res, next) => {
     const pandit = serializeDoc(doc);
     if (pandit) {
       pandit.photoURL = sanitizePhotoUrl(req.user.picture);
+      const ratings = await getRatingSummaries([pandit.uid]);
+      const summary = ratings.get(pandit.uid);
+      pandit.ratingAverage = summary?.ratingAverage || 0;
+      pandit.ratingCount = summary?.ratingCount || 0;
     }
     res.json({ pandit });
   } catch (err) {
@@ -223,6 +253,38 @@ router.delete('/me', requireAuth, async (req, res, next) => {
       PanditModel.deleteOne({ uid }),
     ]);
     res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public: list recent ratings and comments for a Pandit profile
+router.get('/:panditUid/reviews', async (req, res, next) => {
+  try {
+    const panditUid = asString(req.params.panditUid, 128);
+    const [ratings, reviews] = await Promise.all([
+      getRatingSummaries([panditUid]),
+      BookingModel.find({
+        panditId: panditUid,
+        status: 'completed',
+        rating: { $gte: 1, $lte: 5 },
+      })
+        .select('rating reviewComment reviewedAt')
+        .sort({ reviewedAt: -1, createdAt: -1 })
+        .limit(20)
+        .lean(),
+    ]);
+    const summary = ratings.get(panditUid);
+    res.json({
+      ratingAverage: summary?.ratingAverage || 0,
+      ratingCount: summary?.ratingCount || 0,
+      reviews: reviews.map((review) => ({
+        id: String(review._id),
+        rating: review.rating,
+        comment: review.reviewComment,
+        createdAt: review.reviewedAt,
+      })),
+    });
   } catch (err) {
     next(err);
   }

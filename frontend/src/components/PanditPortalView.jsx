@@ -30,6 +30,7 @@ import {
   useI18n,
 } from '../lib/i18n.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
+import { PanditRatingSummary } from './PanditRatingSummary.jsx';
 
 export function PanditPortalView({
   user,
@@ -823,6 +824,16 @@ export function PanditPortalView({
         </form>
 
         <div className="space-y-5 sm:space-y-6 min-w-0 w-full">
+          <div className="bg-white border-2 border-amber-300 rounded-2xl p-4 sm:p-5 space-y-2 min-w-0">
+            <h2 className="font-display text-lg font-semibold text-red-950">
+              {t.customerReviewsHeading}
+            </h2>
+            <PanditRatingSummary
+              ratingAverage={myPanditProfile?.ratingAverage}
+              ratingCount={myPanditProfile?.ratingCount}
+            />
+          </div>
+
           <div className="bg-white border-2 border-amber-300 rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
             <div className="flex items-center justify-between border-b border-amber-200 pb-3">
               <h2 className="font-display text-lg font-semibold text-red-950">
