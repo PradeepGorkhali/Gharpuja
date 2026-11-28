@@ -8,6 +8,7 @@ import { PanditModel } from '../models/Pandit.js';
 import { PushTokenModel } from '../models/PushToken.js';
 import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
+import { sanitizePhotoUrl } from '../utils/photo.js';
 import { serializeDoc } from '../utils/serialize.js';
 
 const router = express.Router();
@@ -18,6 +19,11 @@ router.post('/sync', requireAuth, async (req, res, next) => {
     const uid = req.user.uid;
     const existing = await UserModel.findOne({ uid });
     if (existing) {
+      const photoURL = sanitizePhotoUrl(req.user.picture);
+      if (existing.photoURL !== photoURL) {
+        existing.photoURL = photoURL;
+        await existing.save();
+      }
       res.json({ user: serializeDoc(existing) });
       return;
     }
@@ -27,14 +33,13 @@ router.post('/sync', requireAuth, async (req, res, next) => {
       req.user.name ||
       req.user.email ||
       'User';
-    const photoURL =
-      asString(req.body?.photoURL, 500) || req.user.picture || '';
+    const photoURL = sanitizePhotoUrl(req.user.picture);
 
     const created = await UserModel.create({
       uid,
       displayName: displayName.slice(0, VALIDATION_LIMITS.DISPLAY_NAME_MAX),
       email: (req.user.email || '').slice(0, 120),
-      photoURL: photoURL.slice(0, 500),
+      photoURL,
       phone: '',
     });
 
@@ -64,15 +69,16 @@ router.put('/me', requireAuth, async (req, res, next) => {
       return;
     }
 
+    const update = {
+      $set: {
+        displayName: cleanName,
+        phone: cleanPhone,
+        email: (req.user.email || '').slice(0, 120),
+      },
+    };
     const updated = await UserModel.findOneAndUpdate(
       { uid: req.user.uid },
-      {
-        $set: {
-          displayName: cleanName,
-          phone: cleanPhone,
-          email: (req.user.email || '').slice(0, 120),
-        },
-      },
+      update,
       { new: true, upsert: true }
     );
 

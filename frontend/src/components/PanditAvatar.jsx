@@ -92,7 +92,7 @@ export function PanditAvatar({
   className = '',
 }) {
   const resolvedSrc = pandit?.photoURL ?? src ?? '';
-  const resolvedName = pandit?.fullName ?? name ?? 'Pandit';
+  const resolvedName = pandit?.fullName ?? name ?? 'Pandit/Purohit';
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {

@@ -34,49 +34,62 @@ export async function compressImageToDataUrl(
   quality = 0.72
 ) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () =>
-      reject(new Error('Could not read the selected image file.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image format.'));
-      img.onload = () => {
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const targetWidth = Math.max(1, Math.round(img.width * scale));
-        const targetHeight = Math.max(1, Math.round(img.height * scale));
+    if (!file?.type?.startsWith('image/')) {
+      reject(new Error('Please select a supported image file.'));
+      return;
+    }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas context unavailable for image compression.'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    const releaseImage = () => URL.revokeObjectURL(objectUrl);
+    img.onerror = () => {
+      releaseImage();
+      reject(new Error('Could not open this image. Please choose a JPEG, PNG, or WebP file.'));
+    };
+    img.onload = () => {
+      releaseImage();
+      try {
+        const scale = Math.min(
+          1,
+          maxWidth / Math.max(img.width, img.height)
+        );
+        let targetWidth = Math.max(1, Math.round(img.width * scale));
+        let targetHeight = Math.max(1, Math.round(img.height * scale));
         let currentQuality = quality;
-        let dataUrl = canvas.toDataURL('image/jpeg', currentQuality);
-        while (
-          dataUrl.length > VALIDATION_LIMITS.IMAGE_DATA_MAX - 1000 &&
-          currentQuality > 0.3
-        ) {
-          currentQuality -= 0.1;
+        let dataUrl = '';
+
+        while (true) {
+          const canvas = document.createElement('canvas');
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            throw new Error('Canvas context unavailable for image compression.');
+          }
+          ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
           dataUrl = canvas.toDataURL('image/jpeg', currentQuality);
-        }
-        if (dataUrl.length > VALIDATION_LIMITS.IMAGE_DATA_MAX) {
-          reject(
-            new Error(
-              'Image is still too large after compression. Please select a smaller photo.'
-            )
-          );
-          return;
+          if (dataUrl.length <= VALIDATION_LIMITS.IMAGE_DATA_MAX) break;
+
+          if (currentQuality > 0.35) {
+            currentQuality = Math.max(0.35, currentQuality - 0.1);
+          } else {
+            targetWidth = Math.round(targetWidth * 0.85);
+            targetHeight = Math.round(targetHeight * 0.85);
+            if (Math.max(targetWidth, targetHeight) < 160) {
+              throw new Error('Image is too large to process. Please choose a smaller photo.');
+            }
+          }
         }
         resolve(dataUrl);
-      };
-      img.src = String(reader.result);
+      } catch (error) {
+        reject(
+          error instanceof Error
+            ? error
+            : new Error('Could not process the selected image.')
+        );
+      }
     };
-    reader.readAsDataURL(file);
+    img.src = objectUrl;
   });
 }
 

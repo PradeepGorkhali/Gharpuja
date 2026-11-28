@@ -28,7 +28,7 @@ router.get('/overview', async (_req, res, next) => {
   try {
     const [pandits, users, bookings] = await Promise.all([
       PanditModel.find({}).sort({ createdAt: -1 }),
-      UserModel.find({}).sort({ createdAt: -1 }),
+      UserModel.find({}, { photoURL: 0 }).sort({ createdAt: -1 }),
       BookingModel.find({}).sort({ createdAt: -1 }),
     ]);
 

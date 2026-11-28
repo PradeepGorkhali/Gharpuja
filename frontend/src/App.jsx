@@ -316,7 +316,6 @@ function GharmaPujaApp() {
           authRequired: true,
           body: {
             displayName: nextUser.displayName || nextUser.email || 'User',
-            photoURL: nextUser.photoURL || '',
           },
         });
         setUserProfile(syncRes.user || null);
@@ -346,7 +345,6 @@ function GharmaPujaApp() {
             body: {
               displayName:
                 auth.currentUser.displayName || auth.currentUser.email || 'User',
-              photoURL: auth.currentUser.photoURL || '',
             },
           });
           setUserProfile(syncRes.user || null);

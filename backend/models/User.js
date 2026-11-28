@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { VALIDATION_LIMITS } from '../config/constants.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -6,7 +7,11 @@ const userSchema = new mongoose.Schema(
     displayName: { type: String, required: true, maxlength: 100 },
     email: { type: String, required: true, maxlength: 120 },
     phone: { type: String, default: '', maxlength: 20 },
-    photoURL: { type: String, default: '', maxlength: 500 },
+    photoURL: {
+      type: String,
+      default: '',
+      maxlength: VALIDATION_LIMITS.IMAGE_DATA_MAX,
+    },
   },
   { timestamps: true }
 );

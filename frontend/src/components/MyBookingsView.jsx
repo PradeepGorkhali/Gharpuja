@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -6,7 +6,6 @@ import {
   MapPin,
   Phone,
   Trash2,
-  UserCog,
   X,
 } from 'lucide-react';
 import {
@@ -16,7 +15,10 @@ import {
 } from '../constants.js';
 import { apiRequest, triggerDataRefresh } from '../lib/api.js';
 import { formatBookingDateDual } from '../lib/bsDate.js';
-import { getTodayDateString, validatePhone } from '../lib/geo.js';
+import {
+  getTodayDateString,
+  validatePhone,
+} from '../lib/geo.js';
 import {
   translateBookingStatus,
   translateService,
@@ -24,6 +26,7 @@ import {
   useI18n,
 } from '../lib/i18n.jsx';
 import { NepaliCalendarPicker } from './NepaliCalendarPicker.jsx';
+import { PanditAvatar } from './PanditAvatar.jsx';
 
 const STATUS_STYLE = {
   pending: 'text-red-900 bg-amber-100 border-amber-300',
@@ -46,7 +49,6 @@ export function MyBookingsView({
   const [updatingId, setUpdatingId] = useState(null);
   const [confirmDeleteBookingId, setConfirmDeleteBookingId] = useState(null);
 
-  const [showProfilePanel, setShowProfilePanel] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -75,7 +77,12 @@ export function MyBookingsView({
       setDisplayName(user.displayName || '');
       setPhone('');
     }
-  }, [userProfile, user]);
+  }, [
+    userProfile?.uid,
+    userProfile?.updatedAt,
+    user?.displayName,
+    user?.uid,
+  ]);
 
   const handleSaveUserProfile = async (e) => {
     e.preventDefault();
@@ -250,14 +257,6 @@ export function MyBookingsView({
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => setShowProfilePanel((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-red-950 bg-white border border-amber-300 rounded-xl hover:bg-amber-50 min-h-[44px]"
-          >
-            <UserCog className="w-4 h-4 text-red-800" aria-hidden="true" />
-            <span>{showProfilePanel ? t.hideMyProfile : t.editDeleteProfile}</span>
-          </button>
-          <button
-            type="button"
             onClick={onExploreMap}
             className="px-4 py-2.5 text-xs font-semibold text-red-950 bg-amber-400 border border-amber-500 rounded-xl hover:bg-amber-500 min-h-[44px]"
           >
@@ -266,8 +265,7 @@ export function MyBookingsView({
         </div>
       </div>
 
-      {showProfilePanel && (
-        <div className="bg-[#FFF8EB] border-2 border-amber-300 rounded-2xl p-5 space-y-4">
+      <div className="bg-[#FFF8EB] border-2 border-amber-300 rounded-2xl p-5 space-y-4">
           <div className="border-b border-amber-200 pb-3 flex items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-semibold text-red-950">
@@ -290,6 +288,20 @@ export function MyBookingsView({
           )}
 
           <form onSubmit={handleSaveUserProfile} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
+              <PanditAvatar
+                src={user?.photoURL || userProfile?.photoURL}
+                name={displayName || user.displayName || user.email}
+                sizeClass="w-16 h-16 border-2 border-amber-400 shrink-0"
+              />
+              <div className="flex-1 min-w-[180px] space-y-1.5">
+                <p className="text-xs font-semibold text-red-950">
+                  {t.profilePhotoLabel}
+                </p>
+                <p className="text-[11px] text-stone-600">{t.profilePhotoHelp}</p>
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-red-950 mb-1.5">
                 {t.displayName}
@@ -360,8 +372,7 @@ export function MyBookingsView({
               )}
             </div>
           </form>
-        </div>
-      )}
+      </div>
 
       {loading ? (
         <div className="bg-white border-2 border-amber-300 rounded-2xl p-8 text-center text-sm text-stone-600">
@@ -436,8 +447,8 @@ export function MyBookingsView({
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-400 border border-amber-500 rounded-xl text-xs font-semibold text-red-950 hover:bg-amber-500 min-h-[40px]"
                   >
                     <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span className="font-mono tabular-nums">
-                      {t.call} {bk.panditPhone}
+                    <span className="font-mono tabular-nums break-all">
+                      {bk.panditPhone}
                     </span>
                   </a>
                 </div>

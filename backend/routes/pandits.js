@@ -16,23 +16,8 @@ import { BlockedScheduleModel } from '../models/BlockedSchedule.js';
 import { PanditModel } from '../models/Pandit.js';
 import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
+import { sanitizePhotoUrl } from '../utils/photo.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
-
-function sanitizePhotoUrl(raw, fallback = '') {
-  const candidate = typeof raw === 'string' ? raw.trim() : '';
-  const target = candidate || (typeof fallback === 'string' ? fallback.trim() : '');
-  if (!target) return '';
-  if (/^https?:\/\//i.test(target) && target.length <= 1000) {
-    return target;
-  }
-  if (
-    /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(target) &&
-    target.length <= VALIDATION_LIMITS.IMAGE_DATA_MAX
-  ) {
-    return target;
-  }
-  return '';
-}
 
 const router = express.Router();
 
@@ -45,24 +30,19 @@ router.get('/', async (_req, res, next) => {
     }).sort({ updatedAt: -1 });
 
     const serialized = docs.map(serializeDoc);
-    const missingPhotoUids = serialized
-      .filter((p) => !p.photoURL)
-      .map((p) => p.uid);
-
-    if (missingPhotoUids.length > 0) {
-      const users = await UserModel.find(
-        { uid: { $in: missingPhotoUids } },
-        { uid: 1, photoURL: 1 }
-      );
-      const userPhotoMap = new Map(
-        users.map((u) => [u.uid, sanitizePhotoUrl(u.photoURL)])
-      );
-      serialized.forEach((p) => {
-        if (!p.photoURL) {
-          p.photoURL = userPhotoMap.get(p.uid) || '';
-        }
-      });
-    }
+    const users = await UserModel.find(
+      { uid: { $in: serialized.map((pandit) => pandit.uid) } },
+      { uid: 1, photoURL: 1 }
+    );
+    const userPhotos = new Map(
+      users.map((account) => [
+        account.uid,
+        sanitizePhotoUrl(account.photoURL),
+      ])
+    );
+    serialized.forEach((pandit) => {
+      pandit.photoURL = userPhotos.get(pandit.uid) || '';
+    });
 
     res.json({ pandits: serialized });
   } catch (err) {
@@ -75,7 +55,7 @@ router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const doc = await PanditModel.findOne({ uid: req.user.uid });
     const pandit = serializeDoc(doc);
-    if (pandit && !pandit.photoURL) {
+    if (pandit) {
       pandit.photoURL = sanitizePhotoUrl(req.user.picture);
     }
     res.json({ pandit });
@@ -110,7 +90,7 @@ router.put('/me', requireAuth, async (req, res, next) => {
     const gpsEnabled = asBoolean(req.body?.gpsEnabled, false);
     const lat = asNumber(req.body?.lat, 28.6139);
     const lng = asNumber(req.body?.lng, 77.209);
-    const photoURL = sanitizePhotoUrl(req.body?.photoURL, req.user.picture);
+    const photoURL = sanitizePhotoUrl(req.user.picture);
 
     if (
       fullName.length < VALIDATION_LIMITS.FULL_NAME_MIN ||

@@ -201,11 +201,11 @@ export function PanditSummarySheet({
         <div className="p-4 border-t border-amber-200 bg-[#FFF8EB] grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
           <a
             href={`tel:${sanitizedTel}`}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-amber-400 hover:bg-amber-500 border border-amber-500 text-red-950 rounded-xl text-sm font-bold transition-colors min-h-[46px] whitespace-nowrap shadow-sm"
+            className="inline-flex min-w-0 items-center justify-center gap-2 px-4 py-3 bg-amber-400 hover:bg-amber-500 border border-amber-500 text-red-950 rounded-xl text-sm font-bold transition-colors min-h-[46px] shadow-sm"
           >
             <Phone className="w-4 h-4 text-red-900 shrink-0" aria-hidden="true" />
-            <span className="font-mono tabular-nums truncate">
-              {t.call} {pandit.phone}
+            <span className="min-w-0 font-mono tabular-nums break-all text-center">
+              {pandit.phone}
             </span>
           </a>
 

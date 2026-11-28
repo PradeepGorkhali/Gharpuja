@@ -203,8 +203,8 @@ export function BookingModal({
                 className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-amber-400 border border-amber-500 rounded-xl text-sm font-semibold text-red-950 hover:bg-amber-500 min-h-[44px]"
               >
                 <Phone className="w-4 h-4 text-red-900" aria-hidden="true" />
-                <span className="font-mono tabular-nums">
-                  {t.call} {pandit.phone}
+                <span className="font-mono tabular-nums break-all">
+                  {pandit.phone}
                 </span>
               </a>
               <button

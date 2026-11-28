@@ -54,8 +54,6 @@ export function PanditPortalView({
   const [gpsEnabled, setGpsEnabled] = useState(false);
   const [lat, setLat] = useState(userLocation.lat);
   const [lng, setLng] = useState(userLocation.lng);
-  const [photoURL, setPhotoURL] = useState('');
-  const avatarInputRef = useRef(null);
 
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
@@ -86,17 +84,19 @@ export function PanditPortalView({
       setExperienceYears(String(myPanditProfile.experienceYears ?? 0));
       setBio(myPanditProfile.bio || '');
       setServices(myPanditProfile.services);
-      setAvailableSlots(myPanditProfile.availableSlots);
+      setAvailableSlots(
+        myPanditProfile.availableSlots?.length
+          ? myPanditProfile.availableSlots
+          : [DEFAULT_TIME_SLOTS[1], DEFAULT_TIME_SLOTS[3]]
+      );
       setIsAvailable(myPanditProfile.isAvailable);
       setGpsEnabled(myPanditProfile.gpsEnabled);
       setLat(myPanditProfile.lat);
       setLng(myPanditProfile.lng);
-      setPhotoURL(myPanditProfile.photoURL || user?.photoURL || '');
     } else if (user) {
       setFullName(user.displayName || '');
       setLat(userLocation.lat);
       setLng(userLocation.lng);
-      setPhotoURL(user.photoURL || '');
     }
   }, [myPanditProfile, user, userLocation.lat, userLocation.lng]);
 
@@ -195,16 +195,6 @@ export function PanditPortalView({
     setCustomService('');
   };
 
-  const toggleSlot = (slot) => {
-    setAvailableSlots((prev) => {
-      if (prev.includes(slot)) {
-        return prev.length > 1 ? prev.filter((s) => s !== slot) : prev;
-      }
-      if (prev.length >= VALIDATION_LIMITS.SLOTS_MAX) return prev;
-      return [...prev, slot];
-    });
-  };
-
   const handleCaptureSingleGps = async () => {
     setGpsStatusText('Locating current GPS coordinates...');
     const result = await getBestAvailablePosition();
@@ -301,11 +291,6 @@ export function PanditPortalView({
       setFormError('Select at least one specialized religious service.');
       return;
     }
-    if (availableSlots.length === 0) {
-      setFormError('Select at least one available time slot.');
-      return;
-    }
-
     setSaving(true);
     try {
       const res = await apiRequest('/api/pandits/me', {
@@ -323,14 +308,13 @@ export function PanditPortalView({
           gpsEnabled,
           lat: Number.isFinite(lat) ? lat : userLocation.lat,
           lng: Number.isFinite(lng) ? lng : userLocation.lng,
-          photoURL: photoURL || user.photoURL || '',
         },
       });
       triggerDataRefresh('pandits');
       setSaveMessage(
         res.isNew
-          ? 'Pandit profile published! Admin has been notified for verification.'
-          : 'Pandit profile updated successfully.'
+          ? 'Pandit/Purohit profile published! Admin has been notified for verification.'
+          : 'Pandit/Purohit profile updated successfully.'
       );
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to save profile.');
@@ -349,9 +333,9 @@ export function PanditPortalView({
       });
       setConfirmDeleteProfile(false);
       triggerDataRefresh('pandits');
-      setSaveMessage('Your Pandit profile and ritual photos have been deleted.');
+      setSaveMessage('Your Pandit/Purohit profile and ritual photos have been deleted.');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to delete Pandit profile.');
+      setFormError(err instanceof Error ? err.message : 'Failed to delete Pandit/Purohit profile.');
     } finally {
       setDeletingProfile(false);
     }
@@ -576,48 +560,13 @@ export function PanditPortalView({
 
           <div className="flex flex-wrap items-center gap-4 bg-[#FFF8EB] border border-amber-200 rounded-xl p-3.5">
             <PanditAvatar
-              src={photoURL}
+              src={user?.photoURL || myPanditProfile?.photoURL}
               name={fullName || user?.displayName}
               sizeClass="w-14 h-14 border-2 border-amber-400 shadow-xs"
             />
             <div className="flex-1 min-w-[180px] space-y-1.5">
               <p className="text-xs font-semibold text-red-950">{t.panditPhotoLabel}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  ref={avatarInputRef}
-                  type="file"
-                  accept="image/*"
-                  id="pandit-avatar-upload"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const compressed = await compressImageToDataUrl(file);
-                      setPhotoURL(compressed);
-                    } catch {
-                      setFormError('Could not process profile photo.');
-                    } finally {
-                      if (avatarInputRef.current) avatarInputRef.current.value = '';
-                    }
-                  }}
-                />
-                <label
-                  htmlFor="pandit-avatar-upload"
-                  className="px-3 py-1.5 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg text-xs font-semibold text-red-950 cursor-pointer"
-                >
-                  {t.changePhoto}
-                </label>
-                {user?.photoURL && photoURL !== user.photoURL && (
-                  <button
-                    type="button"
-                    onClick={() => setPhotoURL(user.photoURL)}
-                    className="px-2.5 py-1.5 text-xs font-semibold text-red-800 hover:underline"
-                  >
-                    {t.useGmailPhoto}
-                  </button>
-                )}
-              </div>
+              <p className="text-[11px] text-stone-600">{t.profilePhotoHelp}</p>
             </div>
           </div>
 
@@ -750,31 +699,6 @@ export function PanditPortalView({
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t.addWord}</span>
               </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-red-950 mb-2">
-              {t.availableSlotsReq}
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {DEFAULT_TIME_SLOTS.map((slot) => {
-                const active = availableSlots.includes(slot);
-                return (
-                  <button
-                    key={slot}
-                    type="button"
-                    onClick={() => toggleSlot(slot)}
-                    className={`px-3 py-2 rounded-xl text-xs text-left border transition-colors min-h-[42px] ${
-                      active
-                        ? 'bg-amber-100 border-red-800 text-red-950 font-semibold'
-                        : 'bg-white border-amber-200 text-stone-700 hover:bg-amber-50'
-                    }`}
-                  >
-                    {translateSlot(slot, lang)}
-                  </button>
-                );
-              })}
             </div>
           </div>
 

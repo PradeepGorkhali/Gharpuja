@@ -228,12 +228,12 @@ export function AdminPanelView({ user }) {
               : [DEFAULT_TIME_SLOTS[0]],
         },
       });
-      setStatusMsg(`Updated Pandit profile for ${editPanditForm.fullName}.`);
+      setStatusMsg(`Updated Pandit/Purohit profile for ${editPanditForm.fullName}.`);
       setEditingPandit(null);
       await loadOverview();
       triggerDataRefresh('pandits');
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Could not update Pandit.');
+      setStatusMsg(err instanceof Error ? err.message : 'Could not update Pandit/Purohit.');
     }
   };
 
@@ -244,11 +244,11 @@ export function AdminPanelView({ user }) {
         authRequired: true,
       });
       setConfirmDeleteKey(null);
-      setStatusMsg(`Deleted Pandit profile (${pandit.fullName}).`);
+      setStatusMsg(`Deleted Pandit/Purohit profile (${pandit.fullName}).`);
       await loadOverview();
       triggerDataRefresh('pandits');
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Could not delete Pandit.');
+      setStatusMsg(err instanceof Error ? err.message : 'Could not delete Pandit/Purohit.');
     }
   };
 
@@ -527,7 +527,7 @@ export function AdminPanelView({ user }) {
 
           {filteredPandits.length === 0 ? (
             <div className="bg-white border-2 border-amber-300 rounded-2xl p-8 text-center text-sm text-stone-600">
-              No Pandits match the current filter.
+              No Pandit/Purohit profiles match the current filter.
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

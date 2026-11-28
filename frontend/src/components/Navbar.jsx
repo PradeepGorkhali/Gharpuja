@@ -33,7 +33,6 @@ export function Navbar({
   const navItems = [
     { id: 'map', label: t.navNearbyMap },
     { id: 'directory', label: t.navVedicPandits },
-    { id: 'bookings', label: t.navPujaBookings },
     { id: 'pandit-portal', label: t.navPanditSeva },
     ...(isAdmin ? [{ id: 'admin', label: t.navAdmin }] : []),
   ];
@@ -146,24 +145,10 @@ export function Navbar({
                 <button
                   type="button"
                   onClick={() => onSelectView('bookings')}
-                  className="hidden sm:flex items-center gap-2 min-h-[38px] px-1.5 rounded-xl hover:bg-amber-100/70 transition-colors"
-                  title={t.myAccountData}
+                  className="hidden sm:inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-white border border-amber-300 text-xs font-medium text-red-900 hover:bg-amber-50 transition-colors whitespace-nowrap"
                 >
-                  {user.photoURL ? (
-                    <img
-                      src={user.photoURL}
-                      alt={user.displayName || 'User'}
-                      referrerPolicy="no-referrer"
-                      className="w-7 h-7 rounded-full object-cover border-2 border-amber-400 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-amber-200 text-red-900 border border-amber-400 flex items-center justify-center text-xs font-bold shrink-0">
-                      {(user.displayName || user.email || 'U').slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
-                  <span className="text-xs font-medium text-stone-800 max-w-[100px] truncate">
-                    {user.displayName || user.email}
-                  </span>
+                  <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                  <span>{t.navPujaBookings}</span>
                 </button>
 
                 <button
