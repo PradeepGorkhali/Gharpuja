@@ -21,9 +21,9 @@ View your app in AI Studio: https://ai.studio/apps/2df23b57-d01c-4450-9611-b851b
 
 ## Host the API on Netlify and the frontend on cPanel
 
-The Netlify site is configured to build the Express API as a function at `/api/*`. Netlify also publishes a copy of the frontend build, but the public frontend can be hosted separately on cPanel.
+The Netlify site deploys only the Express API as a function at `/api/*`; it does not build or publish the frontend. The Netlify site root shows an API-only 404 page. Host the frontend separately on cPanel.
 
-1. Import this repository into Netlify from the repository root. The [netlify.toml](./netlify.toml) configuration installs the backend and frontend dependencies, builds the frontend, and deploys the API function.
+1. Import this repository into Netlify from the repository root. Leave the base directory unset. The [netlify.toml](./netlify.toml) configuration installs the backend dependencies and deploys the API function; its publish directory contains only the API-only 404 page.
 2. In Netlify site environment variables, set:
    - `MONGODB_URI` to the production MongoDB connection string.
    - `FRONTEND_URL` to the exact cPanel site origin, such as `https://example.com` (no path or trailing slash). Set `APP_URL` too if the site is also served from another origin such as `https://www.example.com`.
@@ -32,7 +32,7 @@ The Netlify site is configured to build the Express API as a function at `/api/*
 
    The Firebase project ID is read from the service-account JSON. It is also embedded in the public Firebase client configuration, so `netlify.toml` excludes only `FIREBASE_PROJECT_ID` from secret scanning. Keep Netlify secret scanning enabled for all other values.
 3. Ensure MongoDB Atlas permits connections from the Netlify Functions runtime. Netlify does not provide fixed outbound IPs on all plans; use a supported static-egress option if your database requires IP allowlisting. Use a least-privilege database user.
-4. Build the cPanel frontend with `VITE_API_BASE_URL` set to the Netlify site origin, for example `https://your-api-site.netlify.app` (no trailing slash). In Windows PowerShell, run:
+4. Build the cPanel frontend with `VITE_API_BASE_URL` set to the Netlify site origin, for example `https://your-api-site.netlify.app` (no trailing slash). The API health check is at `https://your-api-site.netlify.app/api/health`. In Windows PowerShell, run:
    ```powershell
    $env:VITE_API_BASE_URL = "https://your-api-site.netlify.app"
    npm run build --prefix frontend
