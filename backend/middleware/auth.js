@@ -1,12 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { ADMIN_EMAIL } from '../config/constants.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 function resolveServiceAccount() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -31,8 +27,9 @@ function resolveProjectId(serviceAccount) {
     return serviceAccount.project_id;
   }
   const candidates = [
-    path.resolve(__dirname, '../../firebase-applet-config.json'),
-    path.resolve(__dirname, '../firebase-applet-config.json'),
+    path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    path.resolve(process.cwd(), 'backend/firebase-applet-config.json'),
+    path.resolve(process.cwd(), '../firebase-applet-config.json'),
   ];
   for (const filePath of candidates) {
     if (fs.existsSync(filePath)) {
