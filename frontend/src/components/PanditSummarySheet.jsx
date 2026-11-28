@@ -4,6 +4,7 @@ import { apiRequest, DATA_REFRESH_EVENT } from '../lib/api.js';
 import { calculateDistanceKm, formatDistance, getTodayDateString } from '../lib/geo.js';
 import { formatBookingDateDual } from '../lib/bsDate.js';
 import { translateService, translateSlot, useI18n } from '../lib/i18n.jsx';
+import { NepaliCalendarPicker } from './NepaliCalendarPicker.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
 
 export function PanditSummarySheet({
@@ -18,6 +19,8 @@ export function PanditSummarySheet({
   const [loadingPhotos, setLoadingPhotos] = useState(true);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const [blockedDates, setBlockedDates] = useState([]);
+  const [blockedMap, setBlockedMap] = useState({});
+  const [previewDate, setPreviewDate] = useState(() => getTodayDateString());
 
   const loadDetails = useCallback(async () => {
     try {
@@ -27,7 +30,13 @@ export function PanditSummarySheet({
       ]);
       setPhotos(photosRes.photos || []);
       const todayStr = getTodayDateString();
-      const upcomingAllDay = (schedRes.entries || [])
+      const entries = schedRes.entries || [];
+      const nextBlockedMap = {};
+      entries.forEach((entry) => {
+        nextBlockedMap[entry.date] = entry;
+      });
+      setBlockedMap(nextBlockedMap);
+      const upcomingAllDay = entries
         .filter((e) => e.date >= todayStr && e.blockAllDay)
         .sort((a, b) => a.date.localeCompare(b.date))
         .slice(0, 4);
@@ -141,24 +150,41 @@ export function PanditSummarySheet({
           <div>
             <h3 className="text-xs font-bold text-red-900 mb-2 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-              <span>{t.shubhMuhuratSlots}</span>
+              <span>{t.preferredShubhSlotsHeading}</span>
             </h3>
-            <div className="flex flex-wrap gap-2">
-              {pandit.availableSlots.map((slot) => (
-                <span
-                  key={slot}
-                  className="text-xs text-red-950 bg-amber-100/80 border border-amber-200 px-2.5 py-1 rounded-lg font-medium"
-                >
-                  {translateSlot(slot, lang)}
-                </span>
-              ))}
-            </div>
-            {blockedDates.length > 0 && (
-              <p className="text-[11px] text-red-900/80 font-mono tabular-nums mt-2">
-                {t.upcomingUnavailableDates}{' '}
-                {blockedDates.map((d) => formatBookingDateDual(d.date, lang)).join(', ')}
-              </p>
+            {pandit.availableSlots?.length ? (
+              <div className="flex flex-wrap gap-2">
+                {pandit.availableSlots.map((slot) => (
+                  <span
+                    key={slot}
+                    className="text-xs text-red-950 bg-amber-100/80 border border-amber-200 px-2.5 py-1 rounded-lg font-medium"
+                  >
+                    {translateSlot(slot, lang)}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-stone-600">{t.noPreferredShubhSlots}</p>
             )}
+          </div>
+
+          {blockedDates.length > 0 && (
+            <p className="text-[11px] text-red-900/80 font-mono tabular-nums">
+              {t.upcomingUnavailableDates}{' '}
+              {blockedDates.map((d) => formatBookingDateDual(d.date, lang)).join(', ')}
+            </p>
+          )}
+
+          <div>
+            <h3 className="text-xs font-bold text-red-900 mb-2">
+              {t.nepaliAvailabilityCalendar}
+            </h3>
+            <NepaliCalendarPicker
+              selectedAdDate={previewDate}
+              minAdDate={getTodayDateString()}
+              blockedMap={blockedMap}
+              onSelectAdDate={setPreviewDate}
+            />
           </div>
 
           <div>

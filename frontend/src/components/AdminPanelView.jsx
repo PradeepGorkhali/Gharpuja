@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Edit3,
@@ -45,6 +45,8 @@ export function AdminPanelView({ user }) {
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState(null);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState(null);
+  const approvalInFlightRef = useRef(new Set());
+  const [approvalBusyUids, setApprovalBusyUids] = useState(new Set());
 
   const [editingPandit, setEditingPandit] = useState(null);
   const [editPanditForm, setEditPanditForm] = useState({
@@ -164,17 +166,27 @@ export function AdminPanelView({ user }) {
   }
 
   const handlePanditApproval = async (pandit, nextStatus) => {
+    if (approvalInFlightRef.current.has(pandit.uid)) return;
+    approvalInFlightRef.current.add(pandit.uid);
+    setApprovalBusyUids(new Set(approvalInFlightRef.current));
     try {
-      await apiRequest(`/api/admin/pandits/${pandit.uid}/approval`, {
+      const result = await apiRequest(`/api/admin/pandits/${pandit.uid}/approval`, {
         method: 'PATCH',
         authRequired: true,
         body: { approvalStatus: nextStatus },
       });
       await loadOverview();
       triggerDataRefresh('pandits');
-      setStatusMsg(`${pandit.fullName} marked as ${nextStatus} and notified.`);
+      setStatusMsg(
+        result.unchanged
+          ? `${pandit.fullName} was already ${nextStatus}.`
+          : `${pandit.fullName} marked as ${nextStatus} and notified.`
+      );
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Approval update failed.');
+    } finally {
+      approvalInFlightRef.current.delete(pandit.uid);
+      setApprovalBusyUids(new Set(approvalInFlightRef.current));
     }
   };
 
@@ -592,20 +604,22 @@ export function AdminPanelView({ user }) {
                       {approval !== 'approved' && (
                         <button
                           type="button"
+                          disabled={approvalBusyUids.has(p.uid)}
                           onClick={() => void handlePanditApproval(p, 'approved')}
-                          className="inline-flex items-center gap-1 px-3 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold hover:bg-emerald-800 min-h-[40px]"
+                          className="inline-flex items-center gap-1 px-3 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold hover:bg-emerald-800 disabled:opacity-60 disabled:cursor-wait min-h-[40px]"
                         >
                           <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{t.approve}</span>
+                          <span>{approvalBusyUids.has(p.uid) ? t.updating : t.approve}</span>
                         </button>
                       )}
                       {approval !== 'rejected' && (
                         <button
                           type="button"
+                          disabled={approvalBusyUids.has(p.uid)}
                           onClick={() => void handlePanditApproval(p, 'rejected')}
-                          className="px-3 py-2 bg-amber-100 border border-amber-400 text-red-950 rounded-xl text-xs font-semibold hover:bg-amber-200 min-h-[40px]"
+                          className="px-3 py-2 bg-amber-100 border border-amber-400 text-red-950 rounded-xl text-xs font-semibold hover:bg-amber-200 disabled:opacity-60 disabled:cursor-wait min-h-[40px]"
                         >
-                          {t.reject}
+                          {approvalBusyUids.has(p.uid) ? t.updating : t.reject}
                         </button>
                       )}
                       <button

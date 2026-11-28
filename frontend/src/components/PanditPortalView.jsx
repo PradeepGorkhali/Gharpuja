@@ -195,6 +195,16 @@ export function PanditPortalView({
     setCustomService('');
   };
 
+  const toggleSlot = (slot) => {
+    setAvailableSlots((prev) => {
+      if (prev.includes(slot)) {
+        return prev.length > 1 ? prev.filter((item) => item !== slot) : prev;
+      }
+      if (prev.length >= VALIDATION_LIMITS.SLOTS_MAX) return prev;
+      return [...prev, slot];
+    });
+  };
+
   const handleCaptureSingleGps = async () => {
     setGpsStatusText('Locating current GPS coordinates...');
     const result = await getBestAvailablePosition();
@@ -289,6 +299,10 @@ export function PanditPortalView({
     }
     if (services.length === 0) {
       setFormError('Select at least one specialized religious service.');
+      return;
+    }
+    if (availableSlots.length === 0) {
+      setFormError('Select at least one preferred Shubh Muhurat slot.');
       return;
     }
     setSaving(true);
@@ -699,6 +713,32 @@ export function PanditPortalView({
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t.addWord}</span>
               </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-red-950 mb-2">
+              {t.preferredShubhSlotsReq}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {DEFAULT_TIME_SLOTS.map((slot) => {
+                const active = availableSlots.includes(slot);
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleSlot(slot)}
+                    className={`px-3 py-2 rounded-xl text-xs text-left border transition-colors min-h-[42px] ${
+                      active
+                        ? 'bg-amber-100 border-red-800 text-red-950 font-semibold'
+                        : 'bg-white border-amber-200 text-stone-700 hover:bg-amber-50'
+                    }`}
+                  >
+                    {translateSlot(slot, lang)}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

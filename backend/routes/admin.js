@@ -50,20 +50,28 @@ router.patch('/pandits/:uid/approval', async (req, res, next) => {
       res.status(400).json({ error: 'Invalid approvalStatus.' });
       return;
     }
-    const existing = await PanditModel.findOne({ uid: req.params.uid });
-    if (!existing) {
-      res.status(404).json({ error: 'Pandit not found.' });
+    const updated = await PanditModel.findOneAndUpdate(
+      { uid: req.params.uid, approvalStatus: { $ne: nextStatus } },
+      {
+        $set: {
+          approvalStatus: nextStatus,
+          ...(nextStatus === 'rejected' ? { isAvailable: false } : {}),
+        },
+      },
+      { new: true }
+    );
+    if (!updated) {
+      const current = await PanditModel.findOne({ uid: req.params.uid });
+      if (!current) {
+        res.status(404).json({ error: 'Pandit not found.' });
+        return;
+      }
+      res.json({ pandit: serializeDoc(current), unchanged: true });
       return;
     }
 
-    existing.approvalStatus = nextStatus;
-    if (nextStatus === 'rejected') {
-      existing.isAvailable = false;
-    }
-    await existing.save();
-
     await createNotificationRecord({
-      recipientUid: existing.uid,
+      recipientUid: updated.uid,
       actorUid: req.user.uid,
       actorName: 'GharmaPuja Admin',
       type: nextStatus === 'approved' ? 'pandit_approved' : 'pandit_rejected',
@@ -73,12 +81,12 @@ router.patch('/pandits/:uid/approval', async (req, res, next) => {
           : 'Pandit Profile Needs Attention',
       message:
         nextStatus === 'approved'
-          ? `Namaste ${existing.fullName}, your Vedic Pandit profile has been verified and approved by the Admin.`
-          : `Namaste ${existing.fullName}, your Pandit profile was marked as rejected/paused by Admin. Please review your details.`,
-      relatedId: existing.uid,
+          ? `Namaste ${updated.fullName}, your Vedic Pandit profile has been verified and approved by the Admin.`
+          : `Namaste ${updated.fullName}, your Pandit profile was marked as rejected/paused by Admin. Please review your details.`,
+      relatedId: updated.uid,
     });
 
-    res.json({ pandit: serializeDoc(existing) });
+    res.json({ pandit: serializeDoc(updated) });
   } catch (err) {
     next(err);
   }

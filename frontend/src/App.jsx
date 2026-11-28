@@ -265,9 +265,9 @@ function GharmaPujaApp() {
           (n) => !n.isRead && !seenNotificationIdsRef.current.has(n.id)
         );
         list.forEach((n) => seenNotificationIdsRef.current.add(n.id));
-        if (newlyArrived) {
+        if (newlyArrived && document.visibilityState === 'visible') {
           setToastNotification(newlyArrived);
-          if (notificationSoundEnabled && document.visibilityState === 'visible') {
+          if (notificationSoundEnabled) {
             void playNotificationSound();
           }
         }
