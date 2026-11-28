@@ -4,6 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  SECRETS_SCAN_OMIT_KEYS = "FIREBASE_PROJECT_ID"
 
 [functions]
   directory = "netlify/functions"

@@ -27,9 +27,10 @@ The Netlify site is configured to build the Express API as a function at `/api/*
 2. In Netlify site environment variables, set:
    - `MONGODB_URI` to the production MongoDB connection string.
    - `FRONTEND_URL` to the exact cPanel site origin, such as `https://example.com` (no path or trailing slash). Set `APP_URL` too if the site is also served from another origin such as `https://www.example.com`.
-   - `FIREBASE_PROJECT_ID` to the Firebase project ID.
    - `FIREBASE_SERVICE_ACCOUNT_JSON` to the Firebase Admin service-account JSON. Keep this secret out of the repository; it must belong to the same Firebase project and have permission to send Cloud Messaging notifications.
    - `ADMIN_EMAIL` if the admin account differs from the configured default.
+
+   The Firebase project ID is read from the service-account JSON. It is also embedded in the public Firebase client configuration, so `netlify.toml` excludes only `FIREBASE_PROJECT_ID` from secret scanning. Keep Netlify secret scanning enabled for all other values.
 3. Ensure MongoDB Atlas permits connections from the Netlify Functions runtime. Netlify does not provide fixed outbound IPs on all plans; use a supported static-egress option if your database requires IP allowlisting. Use a least-privilege database user.
 4. Build the cPanel frontend with `VITE_API_BASE_URL` set to the Netlify site origin, for example `https://your-api-site.netlify.app` (no trailing slash). In Windows PowerShell, run:
    ```powershell
