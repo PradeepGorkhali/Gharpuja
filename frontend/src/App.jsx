@@ -40,7 +40,6 @@ function GharmaPujaApp() {
   const [authLoading, setAuthLoading] = useState(true);
   const [userProfile, setUserProfile] = useState(null);
   const [authError, setAuthError] = useState(null);
-  const [dbWarning, setDbWarning] = useState(null);
   const [pushEnabled, setPushEnabled] = useState(getPushEnabledPreference);
   const [pushSupported, setPushSupported] = useState(null);
   const [pushBusy, setPushBusy] = useState(false);
@@ -210,14 +209,7 @@ function GharmaPujaApp() {
   const checkDbHealth = useCallback(async (forceRetry = false) => {
     try {
       const health = await apiRequest(forceRetry ? '/api/health?retry=1' : '/api/health');
-      if (health?.database === 'connected') {
-        setDbWarning(null);
-        return true;
-      }
-      if (health?.error) {
-        setDbWarning(health.error);
-      }
-      return false;
+      return health?.database === 'connected';
     } catch {
       return false;
     }
@@ -227,11 +219,8 @@ function GharmaPujaApp() {
     try {
       const res = await apiRequest('/api/pandits');
       setAvailablePandits(res.pandits || []);
-      setDbWarning(null);
     } catch (err) {
-      if (err?.status === 503) {
-        setDbWarning(err.message);
-      }
+      console.error('Could not load Pandit/Purohit listings:', err);
     }
   }, []);
 
@@ -273,13 +262,8 @@ function GharmaPujaApp() {
         }
       }
       setNotifications(list);
-      setDbWarning(null);
     } catch (err) {
-      if (err?.status === 503) {
-        setDbWarning(err.message);
-      } else {
-        console.error('Could not refresh user data:', err);
-      }
+      console.error('Could not refresh user data:', err);
     } finally {
       setBookingsLoading(false);
     }
@@ -498,42 +482,6 @@ function GharmaPujaApp() {
         installInstructionsOpen={installInstructionsOpen}
         onDismissInstallInstructions={() => setInstallInstructionsOpen(false)}
       />
-
-      {dbWarning && (
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">
-          <div className="bg-amber-100 border border-amber-400 text-red-950 text-xs px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-3">
-            <span className="flex-1 min-w-[220px]">{dbWarning}</span>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    const health = await apiRequest('/api/health?retry=1');
-                    if (health?.database === 'connected') {
-                      setDbWarning(null);
-                      triggerDataRefresh('all');
-                    } else if (health?.error) {
-                      setDbWarning(health.error);
-                    }
-                  } catch {
-                    triggerDataRefresh('all');
-                  }
-                }}
-                className="px-2.5 py-1 bg-red-800 text-amber-50 rounded-lg font-semibold hover:bg-red-900"
-              >
-                {t.retryConnection}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDbWarning(null)}
-                className="font-semibold underline"
-              >
-                {t.dismiss}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {authError && (
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">

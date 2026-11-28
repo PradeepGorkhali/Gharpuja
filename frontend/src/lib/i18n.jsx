@@ -64,7 +64,6 @@ const TRANSLATIONS = {
     registerEnableGps: 'Register & Enable GPS',
     viewAndBook: 'View & Book',
     dismiss: 'Dismiss',
-    retryConnection: 'Retry',
     authErrorPopup:
       'Could not complete Gmail sign-in. Please allow popups and try again.',
 
@@ -347,7 +346,6 @@ const TRANSLATIONS = {
     registerEnableGps: 'दर्ता र GPS अन गर्नुहोस्',
     viewAndBook: 'हेर्नुहोस् र बुक गर्नुहोस्',
     dismiss: 'हटाउनुहोस्',
-    retryConnection: 'पुनः प्रयास',
     authErrorPopup:
       'Gmail लगइन पूरा हुन सकेन। कृपया पपअप अनुमति दिएर पुनः प्रयास गर्नुहोस्।',
 
