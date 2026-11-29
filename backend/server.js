@@ -9,7 +9,7 @@ async function startServer() {
 
   const app = createBackendApp();
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GharmaPuja backend listening on http://localhost:${PORT}`);
+    console.log(`Purohitbaaje backend listening on http://localhost:${PORT}`);
   });
 }
 

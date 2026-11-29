@@ -32,6 +32,7 @@ import {
 } from '../lib/i18n.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
 import { PanditRatingSummary } from './PanditRatingSummary.jsx';
+import { PanditRegistrationNote } from './PanditRegistrationNote.jsx';
 
 export function PanditPortalView({
   user,
@@ -511,7 +512,7 @@ export function PanditPortalView({
               />
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-red-800 via-amber-500 to-amber-200 flex items-center justify-center p-8">
-                <span className="font-display text-2xl text-amber-50">ॐ GharmaPuja</span>
+                <span className="font-display text-2xl text-amber-50">ॐ Purohitbaaje</span>
               </div>
             )}
           </div>
@@ -524,6 +525,7 @@ export function PanditPortalView({
               </h1>
               <p className="text-sm text-stone-700 leading-relaxed">{t.panditHeroDesc}</p>
             </div>
+            <PanditRegistrationNote className="text-xs leading-relaxed text-stone-700 bg-amber-50 border border-amber-200 rounded-xl p-3" />
 
             <button
               type="button"
@@ -560,6 +562,9 @@ export function PanditPortalView({
           <p className="text-xs sm:text-sm text-stone-700">
             {myPanditProfile ? t.panditControlDesc : t.panditRegDesc}
           </p>
+          {!myPanditProfile && (
+            <PanditRegistrationNote className="text-xs leading-relaxed text-stone-700 bg-white/70 border border-amber-200 rounded-xl p-3 mt-2" />
+          )}
           {gpsStatusText && (
             <p className="text-xs font-mono text-red-900 pt-1 break-words">{gpsStatusText}</p>
           )}

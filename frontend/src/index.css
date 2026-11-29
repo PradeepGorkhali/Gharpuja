@@ -4,13 +4,24 @@
   --font-display: "Fraunces", "Noto Sans Devanagari", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-amber-50: #fff9f3;
+  --color-amber-100: #fff0e1;
+  --color-amber-200: #ffdfc2;
+  --color-amber-300: #ffc48f;
+  --color-amber-400: #ff9933;
+  --color-amber-500: #f27b1f;
+  --color-amber-600: #d86410;
+  --color-amber-700: #b94d0c;
+  --color-amber-800: #933c0c;
+  --color-amber-900: #76320e;
+  --color-amber-950: #4a1d08;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #1b1228;
-    color: #291512;
+    background-color: #fff8f1;
+    color: #392a20;
   }
 
   h1, h2, .font-display {
@@ -18,104 +29,20 @@
   }
 }
 
-.particle-background {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 15% 20%, rgb(132 91 184 / 18%), transparent 38%),
-    radial-gradient(ellipse at 88% 78%, rgb(100 67 156 / 16%), transparent 40%),
-    linear-gradient(145deg, #170f24, #2d1d46 52%, #1b112e);
+.warm-temple-theme .bg-red-800 {
+  background-color: #ed7d20;
 }
 
-.particle-background::before {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(100vw, 100vh);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  content: "";
-  background:
-    radial-gradient(circle at center, rgb(241 224 255 / 35%) 0 1%, rgb(174 126 237 / 18%) 3% 7%, transparent 32%),
-    conic-gradient(
-      from 12deg at 50% 50%,
-      transparent 0deg 18deg,
-      rgb(172 127 237 / 12%) 28deg 39deg,
-      transparent 52deg 98deg,
-      rgb(134 105 225 / 10%) 112deg 124deg,
-      transparent 138deg 198deg,
-      rgb(188 134 234 / 11%) 211deg 224deg,
-      transparent 238deg 297deg,
-      rgb(145 113 232 / 10%) 311deg 324deg,
-      transparent 338deg
-    );
-  filter: blur(22px);
-  opacity: 0.8;
-  transform: translate(-50%, -50%) rotate(-18deg);
-  animation: galaxy-spin 180s linear infinite;
+.warm-temple-theme .hover\:bg-red-900:hover {
+  background-color: #d66714;
 }
 
-.particle-background::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 55%), transparent 100%),
-    radial-gradient(1px 1px at 72% 44%, rgb(224 210 255 / 55%), transparent 100%),
-    radial-gradient(1px 1px at 37% 81%, rgb(255 255 255 / 45%), transparent 100%);
-  background-size: 173px 191px, 239px 223px, 281px 263px;
-  opacity: 0.55;
-  animation: starfield-drift 90s linear infinite;
+.warm-temple-theme .border-red-800 {
+  border-color: #d96b17;
 }
 
-.particle-background__object {
-  position: absolute;
-  line-height: 1;
-  opacity: 0;
-  animation: particle-drift var(--particle-duration) ease-in-out var(--particle-delay) infinite;
-}
-
-.particle-background__object--moon {
-  color: #e7ddff;
-  text-shadow: 0 0 14px rgb(210 192 255 / 55%);
-}
-
-.particle-background__object--sun {
-  color: #f5d894;
-  text-shadow: 0 0 14px rgb(245 216 148 / 48%);
-}
-
-.particle-background__object--star {
-  color: #d7c8ff;
-  text-shadow: 0 0 12px rgb(205 184 255 / 55%);
-}
-
-@keyframes galaxy-spin {
-  to {
-    transform: translate(-50%, -50%) rotate(342deg);
-  }
-}
-
-@keyframes starfield-drift {
-  to {
-    background-position: 173px -191px, -239px 223px, 281px -263px;
-  }
-}
-
-@keyframes particle-drift {
-  0%, 100% {
-    transform: translate3d(0, 18px, 0) scale(0.7);
-    opacity: 0;
-  }
-  20%, 75% {
-    opacity: 0.45;
-  }
-  50% {
-    transform: translate3d(12px, -28px, 0) scale(1.15);
-  }
+.warm-temple-theme .border-red-900 {
+  border-color: #bf5a12;
 }
 
 /* Sacred Haldi-Gold & Kumkum-Red concentric circle animation for live Pandit GPS markers */
@@ -138,18 +65,84 @@
   animation: pandit-ripple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+.pandit-map-ripple {
+  position: absolute;
+  z-index: 0;
+  top: 0.25rem;
+  left: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 9999px;
+  background: rgb(255 153 51 / 28%);
+  box-shadow: 0 0 0 2px rgb(255 153 51 / 72%), 0 0 14px rgb(255 153 51 / 70%);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.pandit-map-ripple::before,
+.pandit-map-ripple::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #ff9933;
+  border-radius: inherit;
+  content: "";
+  animation: pandit-map-wave 2.2s ease-out infinite;
+}
+
+.pandit-map-ripple::after {
+  animation-delay: 1.1s;
+}
+
+.pandit-map-ripple--selected {
+  background: rgb(255 153 51 / 42%);
+  box-shadow: 0 0 0 3px rgb(255 153 51 / 90%), 0 0 20px rgb(255 153 51 / 90%);
+}
+
+.pandit-map-avatar {
+  transition: filter 150ms ease;
+}
+
+.pandit-map-avatar--selected,
+.pandit-map-marker:hover .pandit-map-avatar,
+.pandit-map-marker:focus-visible .pandit-map-avatar {
+  filter: drop-shadow(0 0 7px rgb(255 153 51 / 95%));
+}
+
+.pandit-map-label {
+  z-index: 20;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.pandit-map-marker:hover .pandit-map-label,
+.pandit-map-marker:focus-visible .pandit-map-label,
+.pandit-map-label--selected {
+  visibility: visible;
+  opacity: 1;
+}
+
+.pandit-map-marker:focus-visible {
+  z-index: 1;
+  outline: 2px solid #16a34a;
+  outline-offset: 3px;
+}
+
+@keyframes pandit-map-wave {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pandit-circle-ripple {
-    animation: none;
-  }
-
-  .particle-background__object {
-    animation: none;
-    opacity: 0.24;
-  }
-
-  .particle-background::before,
-  .particle-background::after {
+  .pandit-circle-ripple,
+  .pandit-map-ripple::before,
+  .pandit-map-ripple::after {
     animation: none;
   }
 }

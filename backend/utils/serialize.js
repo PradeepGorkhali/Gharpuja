@@ -27,7 +27,7 @@ export async function createNotificationRecord({
     const notification = await NotificationModel.create({
       recipientUid: String(recipientUid || '').slice(0, 128),
       actorUid: String(actorUid || '').slice(0, 128),
-      actorName: (String(actorName || '').trim() || 'GharmaPuja').slice(0, 100),
+      actorName: (String(actorName || '').trim() || 'Purohitbaaje').slice(0, 100),
       type,
       title:
         String(title || '').trim().slice(0, VALIDATION_LIMITS.NOTIF_TITLE_MAX) ||

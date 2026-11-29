@@ -40,7 +40,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GharmaPuja app listening on http://localhost:${PORT}`);
+    console.log(`Purohitbaaje app listening on http://localhost:${PORT}`);
   });
 }
 

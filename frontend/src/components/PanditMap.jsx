@@ -21,20 +21,18 @@ const MIN_SEARCH_INTERVAL_MS = 1100;
 function createPanditMarker(pandit, isSelected, onSelectPandit) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.className = 'group relative flex items-center justify-center w-10 h-12 cursor-pointer focus:outline-none';
+  element.className =
+    'pandit-map-marker relative flex items-center justify-center w-12 h-14 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2';
   element.setAttribute('aria-label', `View ${pandit.fullName} details`);
+  element.setAttribute('aria-pressed', String(isSelected));
   element.title = `${pandit.fullName} — Tap for Shubh Ritual Details`;
 
   const ripple = document.createElement('span');
-  ripple.className = `pandit-circle-ripple absolute top-1 w-6 h-6 rounded-full ${
-    isSelected ? 'bg-red-700/45' : 'bg-amber-400/55'
-  }`;
+  ripple.className = `pandit-map-ripple${isSelected ? ' pandit-map-ripple--selected' : ''}`;
 
   const avatar = document.createElement('span');
-  avatar.className = `relative block transition-transform duration-150 ${
-    isSelected
-      ? 'w-10 h-12 scale-110 drop-shadow-[0_0_4px_rgba(252,211,77,0.9)]'
-      : 'w-9 h-11 group-hover:scale-110'
+  avatar.className = `pandit-map-avatar relative z-10 block w-10 h-12 ${
+    isSelected ? 'pandit-map-avatar--selected' : ''
   }`;
 
   const image = document.createElement('img');
@@ -45,8 +43,8 @@ function createPanditMarker(pandit, isSelected, onSelectPandit) {
   avatar.append(image);
 
   const label = document.createElement('span');
-  label.className = `pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-red-950/90 text-amber-50 text-[10px] font-semibold shadow-sm border border-amber-400/70 ${
-    isSelected ? '' : 'hidden group-hover:block'
+  label.className = `pandit-map-label pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-red-950/95 text-amber-50 text-[10px] font-semibold shadow-md border border-emerald-300/80${
+    isSelected ? ' pandit-map-label--selected' : ''
   }`;
   label.textContent = pandit.fullName;
 

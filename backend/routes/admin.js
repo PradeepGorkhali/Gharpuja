@@ -256,7 +256,7 @@ router.patch('/pandits/:uid/approval', async (req, res, next) => {
     await createNotificationRecord({
       recipientUid: updated.uid,
       actorUid: req.user.uid,
-      actorName: 'GharmaPuja Admin',
+      actorName: 'Purohitbaaje Admin',
       type: nextStatus === 'approved' ? 'pandit_approved' : 'pandit_rejected',
       title:
         nextStatus === 'approved'
@@ -528,7 +528,7 @@ router.patch('/bookings/:id/status', async (req, res, next) => {
     await createNotificationRecord({
       recipientUid: booking.userId,
       actorUid: req.user.uid,
-      actorName: 'GharmaPuja Admin',
+      actorName: 'Purohitbaaje Admin',
       type: notifType,
       title: `Booking ${nextStatus}`,
       message: `Admin updated your ${booking.serviceType} booking with ${booking.panditName} on ${booking.scheduledDate} to "${nextStatus}".`,
@@ -616,7 +616,7 @@ router.post('/notifications', async (req, res, next) => {
           createNotificationRecord({
             recipientUid: p.uid,
             actorUid: req.user.uid,
-            actorName: 'GharmaPuja Admin',
+            actorName: 'Purohitbaaje Admin',
             type: 'admin_notice',
             title,
             message,
@@ -634,7 +634,7 @@ router.post('/notifications', async (req, res, next) => {
           createNotificationRecord({
             recipientUid: u.uid,
             actorUid: req.user.uid,
-            actorName: 'GharmaPuja Admin',
+            actorName: 'Purohitbaaje Admin',
             type: 'admin_notice',
             title,
             message,
@@ -648,7 +648,7 @@ router.post('/notifications', async (req, res, next) => {
     await createNotificationRecord({
       recipientUid: recipient,
       actorUid: req.user.uid,
-      actorName: 'GharmaPuja Admin',
+      actorName: 'Purohitbaaje Admin',
       type: 'admin_notice',
       title,
       message,

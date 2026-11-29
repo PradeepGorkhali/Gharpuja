@@ -56,17 +56,17 @@ export function PanditListView({
     <section className="max-w-7xl mx-auto w-full min-w-0 px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-white text-balance">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-stone-900 text-balance">
             {t.directoryTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-white/80 mt-1">
+          <p className="text-xs sm:text-sm text-stone-700 mt-1">
             {t.directorySubtitle}
           </p>
         </div>
         <button
           type="button"
           onClick={onGoToPanditPortal}
-          className="text-xs font-semibold text-white hover:text-amber-200 underline underline-offset-4 self-start sm:self-auto whitespace-nowrap min-h-[36px] inline-flex items-center"
+          className="text-xs font-semibold text-stone-900 hover:text-red-800 underline underline-offset-4 self-start sm:self-auto whitespace-nowrap min-h-[36px] inline-flex items-center"
         >
           {t.areYouPanditCta}
         </button>
@@ -139,7 +139,7 @@ export function PanditListView({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-white/80 px-0.5">
+      <div className="flex items-center justify-between text-xs text-stone-700 px-0.5">
         <span className="font-medium tabular-nums">
           {enrichedPandits.length}{' '}
           {enrichedPandits.length === 1 ? t.panditSingular : t.panditsPlural} {t.availableWord}
@@ -195,7 +195,25 @@ export function PanditListView({
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-red-800 font-semibold mb-0.5">
                         <span>{t.shubhAvailable}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{pandit.gpsEnabled ? t.liveGps : t.listed}</span>
+                        <span
+                          role="img"
+                          aria-label={pandit.gpsEnabled ? t.liveGps : t.listed}
+                          title={pandit.gpsEnabled ? t.liveGps : t.listed}
+                          className="relative inline-flex h-2.5 w-2.5 shrink-0"
+                        >
+                          {pandit.gpsEnabled && (
+                            <span
+                              aria-hidden="true"
+                              className="pandit-circle-ripple absolute inset-0 rounded-full bg-emerald-500"
+                            />
+                          )}
+                          <span
+                            aria-hidden="true"
+                            className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                              pandit.gpsEnabled ? 'bg-emerald-500' : 'bg-red-500'
+                            }`}
+                          />
+                        </span>
                       </div>
                       <h2 className="font-display text-lg font-semibold text-red-950 truncate">
                         {pandit.fullName}

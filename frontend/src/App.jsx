@@ -14,7 +14,6 @@ import { PanditPortalView } from './components/PanditPortalView.jsx';
 import { PanditSummarySheet } from './components/PanditSummarySheet.jsx';
 import { PanditAvatar } from './components/PanditAvatar.jsx';
 import { PanditRatingSummary } from './components/PanditRatingSummary.jsx';
-import { ParticleBackground } from './components/ParticleBackground.jsx';
 import { SignInModal } from './components/SignInModal.jsx';
 import { ADMIN_EMAIL } from './constants.js';
 import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from './lib/api.js';
@@ -411,8 +410,7 @@ function GharmaPujaApp() {
   }, []);
 
   return (
-    <div className="relative isolate min-h-screen flex flex-col overflow-x-hidden bg-[#1b1228] text-red-950 pb-20 md:pb-0">
-      <ParticleBackground />
+    <div className="warm-temple-theme relative isolate min-h-screen flex flex-col overflow-x-hidden bg-[#fff8f1] text-[#392a20] pb-20 md:pb-0">
       <Navbar
         currentView={currentView}
         onSelectView={setCurrentView}
@@ -556,6 +554,17 @@ function GharmaPujaApp() {
                                   <span className="block font-semibold text-sm text-red-950 truncate hover:text-red-800">
                                     {pandit.fullName}
                                   </span>
+                                  {pandit.address && (
+                                    <span className="flex items-start gap-1 text-xs text-stone-700 leading-snug mt-1">
+                                      <MapPin
+                                        className="w-3 h-3 shrink-0 mt-0.5"
+                                        aria-hidden="true"
+                                      />
+                                      <span className="line-clamp-2 break-words">
+                                        {pandit.address}
+                                      </span>
+                                    </span>
+                                  )}
                                   <span className="block text-xs text-stone-600 truncate mt-0.5">
                                     {pandit.services
                                       .slice(0, 3)
@@ -644,6 +653,10 @@ function GharmaPujaApp() {
 
         {currentView === 'admin' && <AdminPanelView user={user} />}
       </main>
+
+      <footer className="relative z-10 w-full border-t border-amber-200/70 bg-[#fff8f1] px-3 py-4 text-center text-xs text-stone-600">
+        Developed by Pradeep Adhikari · Copyright © 2026
+      </footer>
 
       <NotificationsDrawer
         open={notificationsOpen}

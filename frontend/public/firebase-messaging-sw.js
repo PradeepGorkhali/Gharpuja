@@ -13,7 +13,7 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) =>
-  self.registration.showNotification('GharmaPuja', {
+  self.registration.showNotification('Purohitbaaje', {
     body: 'You have a new notification.',
     icon: '/icon.svg',
     badge: '/icon.svg',

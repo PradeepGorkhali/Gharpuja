@@ -102,7 +102,25 @@ export function PanditSummarySheet({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-red-800 font-semibold mb-1">
                 <span>{t.shubhAvailability}</span>
                 <span aria-hidden="true">·</span>
-                <span>{pandit.gpsEnabled ? t.liveGps : t.verifiedLocation}</span>
+                <span
+                  role="img"
+                  aria-label={pandit.gpsEnabled ? t.liveGps : t.verifiedLocation}
+                  title={pandit.gpsEnabled ? t.liveGps : t.verifiedLocation}
+                  className="relative inline-flex h-2.5 w-2.5 shrink-0"
+                >
+                  {pandit.gpsEnabled && (
+                    <span
+                      aria-hidden="true"
+                      className="pandit-circle-ripple absolute inset-0 rounded-full bg-emerald-500"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                      pandit.gpsEnabled ? 'bg-emerald-500' : 'bg-red-500'
+                    }`}
+                  />
+                </span>
                 {hasUserGps && (
                   <>
                     <span aria-hidden="true">·</span>

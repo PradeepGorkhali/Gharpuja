@@ -35,14 +35,14 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#FFF8EB]/95 backdrop-blur-md border-b border-amber-300/80 border-t-4 border-t-red-800">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-8">
+      <header className="sticky top-0 z-40 bg-[#fff8f1]/95 backdrop-blur-md border-b border-amber-200/80 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-8">
           <button
             type="button"
             onClick={() => onSelectView('map')}
             className="font-display text-lg sm:text-2xl font-bold tracking-tight text-red-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-red-800 rounded"
           >
-            ॐ GharmaPuja
+            ॐ Purohitbaaje
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
@@ -55,7 +55,7 @@ export function Navbar({
                   onClick={() => onSelectView(item.id)}
                   className={`whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors ${
                     isActive
-                      ? 'border-red-800 text-red-900 font-semibold'
+                      ? 'border-amber-500 text-red-950 font-semibold'
                       : 'border-transparent text-stone-700 hover:text-red-800 hover:border-amber-400'
                   }`}
                 >
@@ -140,7 +140,7 @@ export function Navbar({
 
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFF8EB]/95 backdrop-blur-md border-t border-amber-300"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fff8f1]/95 backdrop-blur-md border-t border-amber-200 shadow-sm"
       >
         <div className={`grid items-center h-14 ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
           <button

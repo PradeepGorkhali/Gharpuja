@@ -5,6 +5,7 @@ import {
   signInWithGoogle,
 } from '../lib/firebase.js';
 import { useI18n } from '../lib/i18n.jsx';
+import { PanditRegistrationNote } from './PanditRegistrationNote.jsx';
 
 function getAuthErrorMessage(error, t, method) {
   switch (error?.code) {
@@ -77,10 +78,13 @@ export function SignInModal({ open, onClose }) {
         className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl border-2 border-amber-300 shadow-2xl overflow-hidden"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="px-5 py-4 bg-[#FFF8EB] border-b border-amber-200 flex items-center justify-between">
-          <h2 id="sign-in-title" className="font-display text-lg font-semibold text-red-950">
-            {t.signInTitle}
-          </h2>
+        <div className="px-5 py-4 bg-[#FFF8EB] border-b border-amber-200 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="sign-in-title" className="font-display text-lg font-semibold text-red-950">
+              {t.signInTitle}
+            </h2>
+            <PanditRegistrationNote className="mt-1 text-xs leading-relaxed text-stone-700" />
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -154,7 +158,6 @@ export function SignInModal({ open, onClose }) {
           >
             {t.continueWithGoogle}
           </button>
-          <p className="text-center text-xs text-stone-600">{t.googleRegistrationInfo}</p>
         </div>
       </section>
     </div>

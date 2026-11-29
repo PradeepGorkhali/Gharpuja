@@ -323,16 +323,16 @@ export function MyBookingsView({
     <section className="max-w-4xl mx-auto w-full min-w-0 px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-white">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-stone-900">
             {t.myPujaBookingsTitle}
           </h1>
-          <p className="text-sm text-white/80 mt-1">{t.myPujaBookingsDesc}</p>
+          <p className="text-sm text-stone-700 mt-1">{t.myPujaBookingsDesc}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
             type="button"
             onClick={onExploreMap}
-            className="px-4 py-2.5 text-xs font-semibold text-red-950 bg-amber-400 border border-amber-500 rounded-xl hover:bg-amber-500 min-h-[44px]"
+            className="px-4 py-2.5 text-xs font-semibold text-stone-900 bg-amber-400 border border-amber-500 rounded-xl hover:bg-amber-500 min-h-[44px]"
           >
             {t.findNearbyPandits}
           </button>
@@ -342,7 +342,7 @@ export function MyBookingsView({
       <div className="bg-[#FFF8EB] border-2 border-amber-300 rounded-2xl p-5 space-y-4">
           <div className="border-b border-amber-200 pb-3 flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-semibold text-red-950">
+              <h2 className="font-display text-lg font-semibold text-stone-900">
                 {t.myAccountData}
               </h2>
               <p className="text-xs text-stone-600">{user.email}</p>
