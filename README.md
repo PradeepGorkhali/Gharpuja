@@ -40,19 +40,6 @@ The Netlify site deploys only the Express API as a function at `/api/*`; it does
    This is a Vite build-time value. Upload the contents of the generated `dist` directory to the cPanel document root, commonly `public_html`.
 5. Add the cPanel domain to Firebase Authentication's **Authorized domains** list and enable the **Email/Password** and **Google** sign-in providers. Serve the cPanel site over HTTPS so sign-in, geolocation, and PWA installation work.
 
-## Host the frontend and API on Vercel
-
-Set Vercel's Root Directory to the repository root (not `frontend`). The [vercel.json](./vercel.json) configuration publishes the Vite frontend from `dist` and routes `/api/*` to the Express API function. The health endpoint is `https://<your-vercel-domain>/api/health`. Since the frontend and API share an origin, leave `VITE_API_BASE_URL` unset.
-
-Set these Vercel environment variables:
-
-- `MONGODB_URI` to the production MongoDB connection string.
-- `FRONTEND_URL` to the Vercel site origin, such as `https://example.vercel.app` (no trailing slash).
-- `FIREBASE_SERVICE_ACCOUNT_JSON` to the Firebase Admin service-account JSON for account management and push notifications.
-- `ADMIN_EMAIL` if the admin account differs from the configured default.
-
-Allow Vercel's runtime to connect to MongoDB Atlas using a supported static-egress option or your database's approved network access policy.
-
 Admins can create and manage email/password user accounts, including Pandit/Purohit accounts, in the admin panel. Share the generated credentials securely with the account owner. Public Google registration remains available; public email/password registration is not enabled.
 
 Netlify Functions are stateless and have execution limits; this REST API uses short requests and reconnects to MongoDB as needed. Persistent connections or long-running tasks should use a long-lived server instead.

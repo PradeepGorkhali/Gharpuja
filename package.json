@@ -3,12 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "engines": {
-    "node": "24.x"
-  },
   "scripts": {
-    "dev": "node dev-server.js",
-    "start": "node dev-server.js",
+    "dev": "node server.js",
+    "start": "node server.js",
     "build": "vite build --config frontend/vite.config.js",
     "preview": "vite preview --config frontend/vite.config.js",
     "clean": "rm -rf dist",
@@ -27,7 +24,6 @@
     "firebase": "^13.4.0",
     "firebase-admin": "^14.5.1",
     "lucide-react": "^0.546.0",
-    "maplibre-gl": "^6.20.0",
     "mongoose": "^9.13.1",
     "motion": "^12.23.24",
     "nodemon": "^3.1.14",
