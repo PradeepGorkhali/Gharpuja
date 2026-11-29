@@ -40,6 +40,10 @@ The Netlify site deploys only the Express API as a function at `/api/*`; it does
    This is a Vite build-time value. Upload the contents of the generated `dist` directory to the cPanel document root, commonly `public_html`.
 5. Add the cPanel domain to Firebase Authentication's **Authorized domains** list and enable the **Email/Password** and **Google** sign-in providers. Serve the cPanel site over HTTPS so sign-in, geolocation, and PWA installation work.
 
+## Host the frontend on Vercel
+
+Import the repository root into Vercel. The [vercel.json](./vercel.json) configuration builds the Vite frontend and publishes `dist` as a static single-page app instead of treating the root Express server as a Vercel Function. Set `VITE_API_BASE_URL` in the Vercel project to the Netlify API site's origin (for example, `https://your-api-site.netlify.app`, without a trailing slash), and set that Vercel site's origin as `FRONTEND_URL` in Netlify.
+
 Admins can create and manage email/password user accounts, including Pandit/Purohit accounts, in the admin panel. Share the generated credentials securely with the account owner. Public Google registration remains available; public email/password registration is not enabled.
 
 Netlify Functions are stateless and have execution limits; this REST API uses short requests and reconnects to MongoDB as needed. Persistent connections or long-running tasks should use a long-lived server instead.
