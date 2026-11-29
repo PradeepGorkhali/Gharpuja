@@ -86,7 +86,7 @@ export function PanditSummarySheet({
 
       <aside
         aria-label={`Details for ${pandit.fullName}`}
-        className="fixed lg:static bottom-0 left-0 right-0 z-50 lg:z-auto bg-white border-t-2 lg:border-2 border-amber-300 rounded-t-3xl lg:rounded-2xl shadow-xl lg:shadow-sm max-h-[82vh] lg:max-h-full flex flex-col overflow-hidden"
+        className="fixed lg:static bottom-14 md:bottom-0 left-0 right-0 z-50 lg:z-auto bg-white border-t-2 lg:border-2 border-amber-300 rounded-t-3xl lg:rounded-2xl shadow-xl lg:shadow-sm max-h-[82vh] lg:max-h-full flex flex-col overflow-hidden"
       >
         <div className="lg:hidden pt-3 pb-1 flex justify-center shrink-0 bg-[#FFF8EB]">
           <div className="w-10 h-1.5 bg-amber-400 rounded-full" />
