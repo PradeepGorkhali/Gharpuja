@@ -42,7 +42,7 @@ The Netlify site deploys only the Express API as a function at `/api/*`; it does
 
 ## Host the frontend and API on Vercel
 
-Import the repository root into Vercel. The [vercel.json](./vercel.json) configuration publishes the Vite frontend from `dist` and routes `/api/*` to the Express API function. The health endpoint is `https://<your-vercel-domain>/api/health`. Since the frontend and API share an origin, leave `VITE_API_BASE_URL` unset.
+Set Vercel's Root Directory to the repository root (not `frontend`). The [vercel.json](./vercel.json) configuration publishes the Vite frontend from `dist` and routes `/api/*` to the Express API function. The health endpoint is `https://<your-vercel-domain>/api/health`. Since the frontend and API share an origin, leave `VITE_API_BASE_URL` unset.
 
 Set these Vercel environment variables:
 
