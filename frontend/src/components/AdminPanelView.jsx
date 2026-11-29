@@ -8,6 +8,7 @@ import {
   Send,
   ShieldCheck,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react';
 import {
@@ -18,7 +19,7 @@ import {
 } from '../constants.js';
 import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from '../lib/api.js';
 import { formatBookingDateDual } from '../lib/bsDate.js';
-import { validatePhone } from '../lib/geo.js';
+import { isWithinNepalBounds, validatePhone } from '../lib/geo.js';
 import {
   translateApprovalStatus,
   translateBookingStatus,
@@ -48,24 +49,35 @@ export function AdminPanelView({ user }) {
   const approvalInFlightRef = useRef(new Set());
   const [approvalBusyUids, setApprovalBusyUids] = useState(new Set());
 
+  const [creatingPandit, setCreatingPandit] = useState(false);
   const [editingPandit, setEditingPandit] = useState(null);
+  const [savingPandit, setSavingPandit] = useState(false);
   const [editPanditForm, setEditPanditForm] = useState({
     fullName: '',
+    email: '',
+    password: '',
     phone: '',
     address: '',
     experienceYears: '0',
     bio: '',
     approvalStatus: 'approved',
     isAvailable: true,
-    gpsEnabled: false,
-    lat: 28.6139,
-    lng: 77.209,
-    services: [],
-    availableSlots: [],
+    gpsEnabled: true,
+    lat: '',
+    lng: '',
+    services: [RITUAL_SERVICES[0]],
+    availableSlots: [DEFAULT_TIME_SLOTS[0]],
   });
 
+  const [creatingUser, setCreatingUser] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [editUserForm, setEditUserForm] = useState({ displayName: '', phone: '' });
+  const [savingUser, setSavingUser] = useState(false);
+  const [editUserForm, setEditUserForm] = useState({
+    displayName: '',
+    email: '',
+    password: '',
+    phone: '',
+  });
 
   const [editingBooking, setEditingBooking] = useState(null);
   const [editBookingForm, setEditBookingForm] = useState({
@@ -191,9 +203,12 @@ export function AdminPanelView({ user }) {
   };
 
   const openEditPandit = (p) => {
+    setCreatingPandit(false);
     setEditingPandit(p);
     setEditPanditForm({
       fullName: p.fullName,
+      email: '',
+      password: '',
       phone: p.phone,
       address: p.address,
       experienceYears: String(p.experienceYears ?? 0),
@@ -203,18 +218,61 @@ export function AdminPanelView({ user }) {
       gpsEnabled: p.gpsEnabled,
       lat: p.lat,
       lng: p.lng,
-      services: p.services,
-      availableSlots: p.availableSlots,
+      services: p.services?.length ? p.services : [RITUAL_SERVICES[0]],
+      availableSlots: p.availableSlots?.length
+        ? p.availableSlots
+        : [DEFAULT_TIME_SLOTS[0]],
     });
+  };
+
+  const openCreatePandit = () => {
+    setStatusMsg(null);
+    setEditingPandit(null);
+    setEditPanditForm({
+      fullName: '',
+      email: '',
+      password: '',
+      phone: '',
+      address: '',
+      experienceYears: '0',
+      bio: '',
+      approvalStatus: 'approved',
+      isAvailable: true,
+      gpsEnabled: true,
+      lat: '',
+      lng: '',
+      services: [RITUAL_SERVICES[0]],
+      availableSlots: [DEFAULT_TIME_SLOTS[0]],
+    });
+    setCreatingPandit(true);
+  };
+
+  const closePanditForm = () => {
+    setCreatingPandit(false);
+    setEditingPandit(null);
+  };
+
+  const validatePanditForm = () => {
+    if (!validatePhone(editPanditForm.phone.trim())) {
+      setStatusMsg('Please enter a valid 7–20 digit phone number.');
+      return false;
+    }
+    if (!isWithinNepalBounds(Number(editPanditForm.lat), Number(editPanditForm.lng))) {
+      setStatusMsg('Enter latitude and longitude within Nepal.');
+      return false;
+    }
+    if (editPanditForm.services.length === 0 || editPanditForm.availableSlots.length === 0) {
+      setStatusMsg('Select at least one service and available slot.');
+      return false;
+    }
+    return true;
   };
 
   const handleSavePanditEdit = async (e) => {
     e.preventDefault();
     if (!editingPandit) return;
-    if (!validatePhone(editPanditForm.phone.trim())) {
-      setStatusMsg('Please enter a valid 7–20 digit phone number.');
-      return;
-    }
+    if (!validatePanditForm()) return;
+    setSavingPandit(true);
     try {
       await apiRequest(`/api/admin/pandits/${editingPandit.uid}`, {
         method: 'PUT',
@@ -228,27 +286,59 @@ export function AdminPanelView({ user }) {
           approvalStatus: editPanditForm.approvalStatus,
           isAvailable: editPanditForm.isAvailable,
           gpsEnabled: editPanditForm.gpsEnabled,
-          lat: Number(editPanditForm.lat) || 0,
-          lng: Number(editPanditForm.lng) || 0,
-          services:
-            editPanditForm.services.length > 0
-              ? editPanditForm.services
-              : [RITUAL_SERVICES[0]],
-          availableSlots:
-            editPanditForm.availableSlots.length > 0
-              ? editPanditForm.availableSlots
-              : [DEFAULT_TIME_SLOTS[0]],
+          lat: Number(editPanditForm.lat),
+          lng: Number(editPanditForm.lng),
+          services: editPanditForm.services,
+          availableSlots: editPanditForm.availableSlots,
         },
       });
       setStatusMsg(`Updated Pandit/Purohit profile for ${editPanditForm.fullName}.`);
-      setEditingPandit(null);
+      closePanditForm();
       await loadOverview();
       triggerDataRefresh('pandits');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Could not update Pandit/Purohit.');
+    } finally {
+      setSavingPandit(false);
     }
   };
 
+  const handleCreatePandit = async (e) => {
+    e.preventDefault();
+    if (!validatePanditForm()) return;
+
+    setSavingPandit(true);
+    try {
+      await apiRequest('/api/admin/pandits', {
+        method: 'POST',
+        authRequired: true,
+        body: {
+          fullName: editPanditForm.fullName.trim().slice(0, VALIDATION_LIMITS.FULL_NAME_MAX),
+          email: editPanditForm.email.trim().toLowerCase(),
+          password: editPanditForm.password,
+          phone: editPanditForm.phone.trim().slice(0, VALIDATION_LIMITS.PHONE_MAX),
+          address: editPanditForm.address.trim().slice(0, VALIDATION_LIMITS.ADDRESS_MAX),
+          experienceYears: Math.max(0, Math.min(80, Number(editPanditForm.experienceYears) || 0)),
+          bio: editPanditForm.bio.trim().slice(0, VALIDATION_LIMITS.BIO_MAX),
+          approvalStatus: editPanditForm.approvalStatus,
+          isAvailable: editPanditForm.isAvailable,
+          gpsEnabled: editPanditForm.gpsEnabled,
+          lat: Number(editPanditForm.lat),
+          lng: Number(editPanditForm.lng),
+          services: editPanditForm.services,
+          availableSlots: editPanditForm.availableSlots,
+        },
+      });
+      setStatusMsg(`Created account and Pandit/Purohit profile for ${editPanditForm.fullName}.`);
+      closePanditForm();
+      await loadOverview();
+      triggerDataRefresh('pandits');
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not add Pandit/Purohit.');
+    } finally {
+      setSavingPandit(false);
+    }
+  };
   const handleDeletePandit = async (pandit) => {
     try {
       await apiRequest(`/api/admin/pandits/${pandit.uid}`, {
@@ -265,21 +355,50 @@ export function AdminPanelView({ user }) {
   };
 
   const openEditUser = (u) => {
+    setCreatingUser(false);
     setEditingUser(u);
     setEditUserForm({
       displayName: u.displayName,
+      email: u.email,
+      password: '',
       phone: u.phone || '',
     });
+  };
+
+  const openCreateUser = () => {
+    setStatusMsg(null);
+    setEditingUser(null);
+    setEditUserForm({ displayName: '', email: '', password: '', phone: '' });
+    setCreatingUser(true);
+  };
+
+  const closeUserForm = () => {
+    setCreatingUser(false);
+    setEditingUser(null);
+  };
+
+  const validateUserForm = () => {
+    const cleanPhone = editUserForm.phone.trim();
+    if (cleanPhone && !validatePhone(cleanPhone)) {
+      setStatusMsg('User phone must be 7–20 valid digits or left empty.');
+      return false;
+    }
+    if (
+      editUserForm.password &&
+      (editUserForm.password.length < 8 || editUserForm.password.length > 128)
+    ) {
+      setStatusMsg(t.passwordLengthError);
+      return false;
+    }
+    return true;
   };
 
   const handleSaveUserEdit = async (e) => {
     e.preventDefault();
     if (!editingUser) return;
+    if (!validateUserForm()) return;
     const cleanPhone = editUserForm.phone.trim();
-    if (cleanPhone && !validatePhone(cleanPhone)) {
-      setStatusMsg('User phone must be 7–20 valid digits or left empty.');
-      return;
-    }
+    setSavingUser(true);
     try {
       await apiRequest(`/api/admin/users/${editingUser.uid}`, {
         method: 'PUT',
@@ -289,13 +408,42 @@ export function AdminPanelView({ user }) {
             editUserForm.displayName.trim().slice(0, VALIDATION_LIMITS.DISPLAY_NAME_MAX) ||
             editingUser.displayName,
           phone: cleanPhone.slice(0, VALIDATION_LIMITS.PHONE_MAX),
+          ...(editUserForm.password ? { password: editUserForm.password } : {}),
         },
       });
       setStatusMsg(`Updated user ${editUserForm.displayName}.`);
-      setEditingUser(null);
+      closeUserForm();
       await loadOverview();
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Could not update user.');
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    if (!validateUserForm()) return;
+    const cleanPhone = editUserForm.phone.trim();
+    setSavingUser(true);
+    try {
+      await apiRequest('/api/admin/users', {
+        method: 'POST',
+        authRequired: true,
+        body: {
+          displayName: editUserForm.displayName.trim(),
+          email: editUserForm.email.trim().toLowerCase(),
+          password: editUserForm.password,
+          phone: cleanPhone.slice(0, VALIDATION_LIMITS.PHONE_MAX),
+        },
+      });
+      setStatusMsg(`Created user account for ${editUserForm.email}.`);
+      closeUserForm();
+      await loadOverview();
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Could not create user account.');
+    } finally {
+      setSavingUser(false);
     }
   };
 
@@ -306,7 +454,7 @@ export function AdminPanelView({ user }) {
         authRequired: true,
       });
       setConfirmDeleteKey(null);
-      setStatusMsg(`Deleted user record (${targetUser.email}).`);
+      setStatusMsg(`Deleted user account and linked records (${targetUser.email}).`);
       await loadOverview();
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Could not delete user.');
@@ -520,6 +668,16 @@ export function AdminPanelView({ user }) {
         </div>
       ) : activeTab === 'pandits' ? (
         <div className="space-y-4">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={openCreatePandit}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-red-800 text-amber-50 rounded-xl text-xs font-semibold hover:bg-red-900 min-h-[42px]"
+            >
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+              <span>{t.addPanditProfile}</span>
+            </button>
+          </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {['all', 'pending', 'approved', 'rejected'].map((st) => (
               <button
@@ -666,65 +824,84 @@ export function AdminPanelView({ user }) {
           )}
         </div>
       ) : activeTab === 'users' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredUsers.map((u) => {
-            const delKey = `user:${u.uid}`;
-            return (
-              <article
-                key={u.uid}
-                className="bg-white border-2 border-amber-300 rounded-2xl p-5 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-1 min-w-0">
-                  <h2 className="font-display text-lg font-semibold text-red-950 truncate">
-                    {u.displayName}
-                  </h2>
-                  <p className="text-xs text-stone-700 truncate">{u.email}</p>
-                  <p className="text-xs font-mono tabular-nums text-red-900">
-                    {u.phone ? `${t.phoneLabel}: ${u.phone}` : '—'}
-                  </p>
-                </div>
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={openCreateUser}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-red-800 text-amber-50 rounded-xl text-xs font-semibold hover:bg-red-900 min-h-[42px]"
+            >
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+              <span>{t.addUser}</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredUsers.map((u) => {
+              const delKey = `user:${u.uid}`;
+              const isProtectedUser =
+                u.uid === user.uid ||
+                u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+              return (
+                <article
+                  key={u.uid}
+                  className="bg-white border-2 border-amber-300 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <h2 className="font-display text-lg font-semibold text-red-950 truncate">
+                      {u.displayName}
+                    </h2>
+                    <p className="text-xs text-stone-700 truncate">{u.email}</p>
+                    <p className="text-xs font-mono tabular-nums text-red-900">
+                      {u.phone ? `${t.phoneLabel}: ${u.phone}` : '—'}
+                    </p>
+                  </div>
 
-                <div className="pt-3 border-t border-amber-200 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openEditUser(u)}
-                    className="inline-flex items-center gap-1 px-3 py-2 bg-amber-400 border border-amber-500 text-red-950 rounded-xl text-xs font-semibold hover:bg-amber-500 min-h-[40px]"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t.edit}</span>
-                  </button>
-
-                  {confirmDeleteKey === delKey ? (
-                    <div className="flex items-center gap-1.5 ml-auto">
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteUser(u)}
-                        className="px-3 py-2 bg-red-800 text-amber-50 rounded-xl text-xs font-semibold hover:bg-red-900 min-h-[40px]"
-                      >
-                        {t.confirmDelete}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteKey(null)}
-                        className="px-2.5 py-2 bg-white border border-amber-300 text-stone-700 rounded-xl text-xs min-h-[40px]"
-                      >
-                        {t.keep}
-                      </button>
-                    </div>
-                  ) : (
+                  <div className="pt-3 border-t border-amber-200 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setConfirmDeleteKey(delKey)}
-                      className="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs font-semibold hover:bg-red-100 min-h-[40px] ml-auto"
+                      onClick={() => openEditUser(u)}
+                      className="inline-flex items-center gap-1 px-3 py-2 bg-amber-400 border border-amber-500 text-red-950 rounded-xl text-xs font-semibold hover:bg-amber-500 min-h-[40px]"
                     >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t.deleteWord}</span>
+                      <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t.edit}</span>
                     </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+
+                    {!isProtectedUser &&
+                      (confirmDeleteKey === delKey ? (
+                        <div className="flex flex-wrap items-center gap-2 ml-auto">
+                          <span className="w-full text-xs text-red-800">
+                            {t.adminDeleteUserPrompt}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteUser(u)}
+                            className="px-3 py-2 bg-red-800 text-amber-50 rounded-xl text-xs font-semibold hover:bg-red-900 min-h-[40px]"
+                          >
+                            {t.confirmDelete}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteKey(null)}
+                            className="px-2.5 py-2 bg-white border border-amber-300 text-stone-700 rounded-xl text-xs min-h-[40px]"
+                          >
+                            {t.keep}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteKey(delKey)}
+                          className="inline-flex items-center gap-1 px-3 py-2 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs font-semibold hover:bg-red-100 min-h-[40px] ml-auto"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t.deleteWord}</span>
+                        </button>
+                      ))}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       ) : activeTab === 'bookings' ? (
         <div className="space-y-4">
@@ -919,29 +1096,72 @@ export function AdminPanelView({ user }) {
         </form>
       )}
 
-      {editingPandit && (
+      {(creatingPandit || editingPandit) && (
         <div
           className="fixed inset-0 z-[70] bg-red-950/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setEditingPandit(null)}
+          onClick={closePanditForm}
         >
           <form
-            onSubmit={handleSavePanditEdit}
+            onSubmit={creatingPandit ? handleCreatePandit : handleSavePanditEdit}
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl border-2 border-amber-300 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden"
           >
             <div className="px-5 py-4 bg-[#FFF8EB] border-b border-amber-200 flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold text-red-950">
-                {t.edit}: {editingPandit.fullName}
+                {creatingPandit ? t.addPanditProfile : `${t.edit}: ${editingPandit.fullName}`}
               </h3>
               <button
                 type="button"
-                onClick={() => setEditingPandit(null)}
+                onClick={closePanditForm}
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-red-900 hover:bg-amber-200/60"
+                aria-label={t.close}
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             <div className="p-5 space-y-3 overflow-y-auto">
+              {creatingPandit && (
+                <p className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-stone-700">
+                  {t.panditAccountNotice}
+                </p>
+              )}
+              {creatingPandit && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-red-950 mb-1">
+                      {t.emailAddress}
+                    </span>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      maxLength={120}
+                      required
+                      value={editPanditForm.email}
+                      onChange={(e) =>
+                        setEditPanditForm({ ...editPanditForm, email: e.target.value })
+                      }
+                      className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-red-950 mb-1">
+                      {t.passwordLabel}
+                    </span>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      required
+                      value={editPanditForm.password}
+                      onChange={(e) =>
+                        setEditPanditForm({ ...editPanditForm, password: e.target.value })
+                      }
+                      className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
+                    />
+                  </label>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-red-950 mb-1">
@@ -985,6 +1205,96 @@ export function AdminPanelView({ user }) {
                   }
                   className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-red-950 mb-1">
+                    {t.latitude}
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="26.3"
+                    max="30.5"
+                    step="any"
+                    value={editPanditForm.lat}
+                    onChange={(e) =>
+                      setEditPanditForm({ ...editPanditForm, lat: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-red-950 mb-1">
+                    {t.longitude}
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="80"
+                    max="88.3"
+                    step="any"
+                    value={editPanditForm.lng}
+                    onChange={(e) =>
+                      setEditPanditForm({ ...editPanditForm, lng: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
+                  />
+                </div>
+              </div>
+              <div>
+                <p className="block text-xs font-semibold text-red-950 mb-1">
+                  {t.specializedServicesReq}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {RITUAL_SERVICES.map((service) => (
+                    <label
+                      key={service}
+                      className="inline-flex items-center gap-2 text-xs text-stone-700"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={editPanditForm.services.includes(service)}
+                        onChange={(e) =>
+                          setEditPanditForm((previous) => ({
+                            ...previous,
+                            services: e.target.checked
+                              ? [...previous.services, service]
+                              : previous.services.filter((item) => item !== service),
+                          }))
+                        }
+                      />
+                      <span>{translateService(service, lang)}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="block text-xs font-semibold text-red-950 mb-1">
+                  {t.preferredShubhSlotsReq}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {DEFAULT_TIME_SLOTS.map((slot) => (
+                    <label
+                      key={slot}
+                      className="inline-flex items-center gap-2 text-xs text-stone-700"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={editPanditForm.availableSlots.includes(slot)}
+                        onChange={(e) =>
+                          setEditPanditForm((previous) => ({
+                            ...previous,
+                            availableSlots: e.target.checked
+                              ? [...previous.availableSlots, slot]
+                              : previous.availableSlots.filter((item) => item !== slot),
+                          }))
+                        }
+                      />
+                      <span>{translateSlot(slot, lang)}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -1068,35 +1378,41 @@ export function AdminPanelView({ user }) {
               </div>
               <button
                 type="submit"
-                className="w-full py-3 bg-red-800 text-amber-50 font-semibold text-sm rounded-xl hover:bg-red-900 min-h-[46px]"
+                disabled={savingPandit}
+                className="w-full py-3 bg-red-800 text-amber-50 font-semibold text-sm rounded-xl hover:bg-red-900 disabled:opacity-60 min-h-[46px]"
               >
-                {t.saveProfileUpdates}
+                {savingPandit
+                  ? t.savingProfile
+                  : creatingPandit
+                    ? t.addPanditProfile
+                    : t.saveProfileUpdates}
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {editingUser && (
+      {(creatingUser || editingUser) && (
         <div
           className="fixed inset-0 z-[70] bg-red-950/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setEditingUser(null)}
+          onClick={closeUserForm}
         >
           <form
-            onSubmit={handleSaveUserEdit}
+            onSubmit={creatingUser ? handleCreateUser : handleSaveUserEdit}
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl border-2 border-amber-300 shadow-2xl overflow-hidden"
           >
             <div className="px-5 py-4 bg-[#FFF8EB] border-b border-amber-200 flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold text-red-950">
-                {t.editDeleteProfile}
+                {creatingUser ? t.createUser : t.editDeleteProfile}
               </h3>
               <button
                 type="button"
-                onClick={() => setEditingUser(null)}
+                onClick={closeUserForm}
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-red-900 hover:bg-amber-200/60"
+                aria-label={t.close}
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             <div className="p-5 space-y-3">
@@ -1110,6 +1426,40 @@ export function AdminPanelView({ user }) {
                   value={editUserForm.displayName}
                   onChange={(e) =>
                     setEditUserForm({ ...editUserForm, displayName: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-red-950 mb-1">
+                  {t.emailAddress}
+                </label>
+                <input
+                  type="email"
+                  autoComplete="email"
+                  maxLength={120}
+                  required
+                  readOnly={!creatingUser}
+                  value={editUserForm.email}
+                  onChange={(e) =>
+                    setEditUserForm({ ...editUserForm, email: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px] read-only:bg-amber-50 read-only:text-stone-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-red-950 mb-1">
+                  {creatingUser ? t.passwordLabel : t.passwordOptional}
+                </label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required={creatingUser}
+                  value={editUserForm.password}
+                  onChange={(e) =>
+                    setEditUserForm({ ...editUserForm, password: e.target.value })
                   }
                   className="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm min-h-[42px]"
                 />
@@ -1130,9 +1480,14 @@ export function AdminPanelView({ user }) {
               </div>
               <button
                 type="submit"
-                className="w-full py-3 bg-red-800 text-amber-50 font-semibold text-sm rounded-xl hover:bg-red-900 min-h-[46px]"
+                disabled={savingUser}
+                className="w-full py-3 bg-red-800 text-amber-50 font-semibold text-sm rounded-xl hover:bg-red-900 disabled:opacity-60 min-h-[46px]"
               >
-                {t.saveProfileChanges}
+                {savingUser
+                  ? t.savingProfile
+                  : creatingUser
+                    ? t.createUser
+                    : t.saveProfileChanges}
               </button>
             </div>
           </form>

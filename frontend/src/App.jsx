@@ -15,9 +15,10 @@ import { PanditSummarySheet } from './components/PanditSummarySheet.jsx';
 import { PanditAvatar } from './components/PanditAvatar.jsx';
 import { PanditRatingSummary } from './components/PanditRatingSummary.jsx';
 import { ParticleBackground } from './components/ParticleBackground.jsx';
+import { SignInModal } from './components/SignInModal.jsx';
 import { ADMIN_EMAIL } from './constants.js';
 import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from './lib/api.js';
-import { auth, signInWithGoogle, signOutUser } from './lib/firebase.js';
+import { auth, signOutUser } from './lib/firebase.js';
 import { playNotificationSound, prepareNotificationSound } from './lib/notificationSound.js';
 import {
   getPushEnabledPreference,
@@ -45,7 +46,7 @@ function GharmaPujaApp() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [userProfile, setUserProfile] = useState(null);
-  const [authError, setAuthError] = useState(null);
+  const [signInOpen, setSignInOpen] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(getPushEnabledPreference);
   const [pushSupported, setPushSupported] = useState(null);
   const [pushBusy, setPushBusy] = useState(false);
@@ -326,17 +327,7 @@ function GharmaPujaApp() {
     return () => clearTimeout(timer);
   }, [toastNotification]);
 
-  const handleSignIn = async () => {
-    setAuthError(null);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(t.authErrorPopup);
-      }
-    }
-  };
+  const handleSignIn = () => setSignInOpen(true);
 
   const handleToggleNotificationSound = () => {
     const nextEnabled = !notificationSoundEnabled;
@@ -435,21 +426,6 @@ function GharmaPujaApp() {
         onOpenNotifications={() => setNotificationsOpen(true)}
         bhajanControlTargetRef={setNavbarBhajanControlTarget}
       />
-
-      {authError && (
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">
-          <div className="bg-red-50 border border-red-300 text-red-900 text-xs px-4 py-2.5 rounded-xl flex items-center justify-between">
-            <span>{authError}</span>
-            <button
-              type="button"
-              onClick={() => setAuthError(null)}
-              className="font-semibold underline ml-4"
-            >
-              {t.dismiss}
-            </button>
-          </div>
-        </div>
-      )}
 
       {toastNotification && (
         <div className="fixed bottom-16 md:bottom-5 right-3 left-3 sm:left-auto sm:w-96 z-50 bg-[#FFF8EB] border-2 border-red-800 rounded-2xl p-4 shadow-xl flex items-start gap-3">
@@ -702,6 +678,8 @@ function GharmaPujaApp() {
           onBooked={() => setCurrentView('bookings')}
         />
       )}
+
+      <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
     </div>
   );
 }

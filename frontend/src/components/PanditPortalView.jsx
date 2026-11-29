@@ -20,6 +20,7 @@ import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from '../lib/api.j
 import {
   compressImageToDataUrl,
   getBestAvailablePosition,
+  isWithinNepalBounds,
   validatePhone,
 } from '../lib/geo.js';
 import { formatBookingDateDual } from '../lib/bsDate.js';
@@ -57,6 +58,7 @@ export function PanditPortalView({
   const [lng, setLng] = useState(userLocation.lng);
 
   const [saving, setSaving] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
   const [formError, setFormError] = useState(null);
   const [gpsStatusText, setGpsStatusText] = useState('');
@@ -140,6 +142,10 @@ export function PanditPortalView({
       async (pos) => {
         const nextLat = Number(pos.coords.latitude.toFixed(6));
         const nextLng = Number(pos.coords.longitude.toFixed(6));
+        if (!isWithinNepalBounds(nextLat, nextLng)) {
+          setGpsStatusText(t.gpsOutsideNepal);
+          return;
+        }
         setLat(nextLat);
         setLng(nextLng);
         setGpsStatusText(`Live GPS active (${nextLat.toFixed(4)}, ${nextLng.toFixed(4)})`);
@@ -158,6 +164,9 @@ export function PanditPortalView({
           triggerDataRefresh('pandits');
         } catch (err) {
           console.error('GPS update error:', err);
+          const message = err instanceof Error ? err.message : 'Could not update GPS location.';
+          setGpsStatusText(message);
+          setFormError(message);
         }
       },
       (geoErr) => {
@@ -175,7 +184,7 @@ export function PanditPortalView({
       navigator.geolocation.clearWatch(id);
       watchIdRef.current = null;
     };
-  }, [gpsEnabled, isAvailable, user, myPanditProfile]);
+  }, [gpsEnabled, isAvailable, user, myPanditProfile, t]);
 
   const toggleService = (svc) => {
     setServices((prev) => {
@@ -215,10 +224,13 @@ export function PanditPortalView({
     }
 
     const { lat: nextLat, lng: nextLng } = result.coords;
+    if (!isWithinNepalBounds(nextLat, nextLng)) {
+      setGpsStatusText(t.gpsOutsideNepal);
+      return;
+    }
+
     setLat(nextLat);
     setLng(nextLng);
-    setGpsEnabled(true);
-    setGpsStatusText(`Coordinates captured (${nextLat.toFixed(4)}, ${nextLng.toFixed(4)})`);
 
     if (user && myPanditProfile) {
       try {
@@ -232,18 +244,37 @@ export function PanditPortalView({
             lng: nextLng,
           },
         });
+        setGpsEnabled(true);
+        setGpsStatusText(
+          `Live GPS location saved (${nextLat.toFixed(4)}, ${nextLng.toFixed(4)})`
+        );
         triggerDataRefresh('pandits');
       } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Could not update GPS coordinates.');
+        const message =
+          err instanceof Error ? err.message : 'Could not update GPS coordinates.';
+        setGpsStatusText(message);
+        setFormError(message);
       }
+    } else {
+      setGpsEnabled(true);
+      setGpsStatusText(t.gpsCapturedSaveProfile);
     }
   };
 
   const handleQuickToggleStatus = async (nextAvailable, nextGps) => {
-    setIsAvailable(nextAvailable);
-    setGpsEnabled(nextGps);
+    if (!user) return;
+    if (!myPanditProfile) {
+      setIsAvailable(nextAvailable);
+      return;
+    }
+    if (nextGps && !gpsEnabled && !isWithinNepalBounds(lat, lng)) {
+      setFormError(t.gpsCoordinatesMustBeNepal);
+      setGpsStatusText(t.gpsCoordinatesMustBeNepal);
+      return;
+    }
 
-    if (!user || !myPanditProfile) return;
+    setFormError(null);
+    setUpdatingStatus(true);
     try {
       await apiRequest('/api/pandits/me/status', {
         method: 'PATCH',
@@ -251,10 +282,11 @@ export function PanditPortalView({
         body: {
           isAvailable: nextAvailable,
           gpsEnabled: nextGps,
-          lat,
-          lng,
+          ...(nextGps && !gpsEnabled ? { lat, lng } : {}),
         },
       });
+      setIsAvailable(nextAvailable);
+      setGpsEnabled(nextGps);
       triggerDataRefresh('pandits');
       setSaveMessage(
         nextAvailable
@@ -264,7 +296,11 @@ export function PanditPortalView({
           : 'Profile hidden from public map.'
       );
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not update status.');
+      const message = err instanceof Error ? err.message : 'Could not update status.';
+      setFormError(message);
+      setGpsStatusText(message);
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -304,6 +340,10 @@ export function PanditPortalView({
     }
     if (availableSlots.length === 0) {
       setFormError('Select at least one preferred Shubh Muhurat slot.');
+      return;
+    }
+    if (!isWithinNepalBounds(lat, lng)) {
+      setFormError(t.gpsCoordinatesMustBeNepal);
       return;
     }
     setSaving(true);
@@ -523,16 +563,20 @@ export function PanditPortalView({
           {gpsStatusText && (
             <p className="text-xs font-mono text-red-900 pt-1 break-words">{gpsStatusText}</p>
           )}
+          {!myPanditProfile && (
+            <p className="text-xs text-stone-700 pt-1">{t.saveProfileBeforeGps}</p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => void handleQuickToggleStatus(!isAvailable, gpsEnabled)}
+            disabled={updatingStatus}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold border transition-colors min-h-[44px] w-full sm:w-auto text-center ${
               isAvailable
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                : 'bg-white border-amber-300 text-red-950'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900 disabled:opacity-60'
+                : 'bg-white border-amber-300 text-red-950 disabled:opacity-60'
             }`}
           >
             {isAvailable ? t.statusShubhAvailable : t.statusUnavailable}
@@ -541,14 +585,18 @@ export function PanditPortalView({
           <button
             type="button"
             onClick={() => void handleQuickToggleStatus(true, !gpsEnabled)}
+            disabled={!myPanditProfile || updatingStatus}
+            aria-pressed={gpsEnabled}
             className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border transition-colors min-h-[44px] w-full sm:w-auto ${
               gpsEnabled
-                ? 'bg-red-800 border-red-800 text-amber-50'
-                : 'bg-white border-amber-300 text-red-950 hover:bg-amber-100'
+                ? 'bg-red-800 border-red-800 text-amber-50 disabled:opacity-60'
+                : 'bg-white border-amber-300 text-red-950 hover:bg-amber-100 disabled:opacity-60'
             }`}
           >
             <Navigation className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{gpsEnabled ? t.liveGpsOn : t.enableLiveGps}</span>
+            <span>
+              {updatingStatus ? t.savingProfile : gpsEnabled ? t.liveGpsOn : t.enableLiveGps}
+            </span>
           </button>
 
           <button

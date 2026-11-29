@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  signInWithEmailAndPassword as firebaseEmailSignIn,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
@@ -15,6 +16,11 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export async function signInWithGoogle() {
   const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
+}
+
+export async function signInWithEmailAndPassword(email, password) {
+  const result = await firebaseEmailSignIn(auth, email, password);
   return result.user;
 }
 

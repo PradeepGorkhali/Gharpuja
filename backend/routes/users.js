@@ -1,19 +1,14 @@
 import express from 'express';
 import { VALIDATION_LIMITS } from '../config/constants.js';
 import { asString, requireAuth } from '../middleware/auth.js';
-import { BlockedScheduleModel } from '../models/BlockedSchedule.js';
-import { BookingModel } from '../models/Booking.js';
-import { NotificationModel } from '../models/Notification.js';
-import { PanditModel } from '../models/Pandit.js';
-import { PushTokenModel } from '../models/PushToken.js';
-import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
 import { sanitizePhotoUrl } from '../utils/photo.js';
 import { serializeDoc } from '../utils/serialize.js';
+import { deleteUserRecords } from '../utils/userRecords.js';
 
 const router = express.Router();
 
-// Sync signed-in Google user to MongoDB
+// Sync signed-in Firebase user to MongoDB
 router.post('/sync', requireAuth, async (req, res, next) => {
   try {
     const uid = req.user.uid;
@@ -91,17 +86,7 @@ router.put('/me', requireAuth, async (req, res, next) => {
 // Permanently delete all current user's account records
 router.delete('/me', requireAuth, async (req, res, next) => {
   try {
-    const uid = req.user.uid;
-    await Promise.all([
-      BookingModel.deleteMany({ userId: uid }),
-      NotificationModel.deleteMany({ recipientUid: uid }),
-      PushTokenModel.deleteMany({ uid }),
-      RitualPhotoModel.deleteMany({ panditUid: uid }),
-      BlockedScheduleModel.deleteMany({ panditUid: uid }),
-      PanditModel.deleteOne({ uid }),
-      UserModel.deleteOne({ uid }),
-    ]);
-
+    await deleteUserRecords(req.user.uid);
     res.json({ deleted: true });
   } catch (err) {
     next(err);

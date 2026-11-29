@@ -27,7 +27,7 @@ The Netlify site deploys only the Express API as a function at `/api/*`; it does
 2. In Netlify site environment variables, set:
    - `MONGODB_URI` to the production MongoDB connection string.
    - `FRONTEND_URL` to the exact cPanel site origin, such as `https://example.com` (no path or trailing slash). Set `APP_URL` too if the site is also served from another origin such as `https://www.example.com`.
-   - `FIREBASE_SERVICE_ACCOUNT_JSON` to the Firebase Admin service-account JSON. Keep this secret out of the repository; it must belong to the same Firebase project and have permission to send Cloud Messaging notifications.
+   - `FIREBASE_SERVICE_ACCOUNT_JSON` to the Firebase Admin service-account JSON. Keep this secret out of the repository; it must belong to the same Firebase project and have permission to send Cloud Messaging notifications and manage Firebase Authentication users.
    - `ADMIN_EMAIL` if the admin account differs from the configured default.
 
    The Firebase project ID is read from the service-account JSON. It is also embedded in the public Firebase client configuration, so `netlify.toml` excludes only `FIREBASE_PROJECT_ID` from secret scanning. Keep Netlify secret scanning enabled for all other values.
@@ -38,7 +38,9 @@ The Netlify site deploys only the Express API as a function at `/api/*`; it does
    npm run build --prefix frontend
    ```
    This is a Vite build-time value. Upload the contents of the generated `dist` directory to the cPanel document root, commonly `public_html`.
-5. Add the cPanel domain to Firebase Authentication's **Authorized domains** list. Serve the cPanel site over HTTPS so sign-in, geolocation, and PWA installation work.
+5. Add the cPanel domain to Firebase Authentication's **Authorized domains** list and enable the **Email/Password** and **Google** sign-in providers. Serve the cPanel site over HTTPS so sign-in, geolocation, and PWA installation work.
+
+Admins can create and manage email/password user accounts, including Pandit/Purohit accounts, in the admin panel. Share the generated credentials securely with the account owner. Public Google registration remains available; public email/password registration is not enabled.
 
 Netlify Functions are stateless and have execution limits; this REST API uses short requests and reconnects to MongoDB as needed. Persistent connections or long-running tasks should use a long-lived server instead.
 

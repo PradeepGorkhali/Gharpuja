@@ -27,6 +27,13 @@ export const DEFAULT_TIME_SLOTS = [
   'Night / Special Muhurat',
 ];
 
+export const NEPAL_COORDINATE_BOUNDS = {
+  minLatitude: 26.3,
+  maxLatitude: 30.5,
+  minLongitude: 80,
+  maxLongitude: 88.3,
+};
+
 export const VALIDATION_LIMITS = {
   ID_PATTERN: /^[a-zA-Z0-9_-]+$/,
   PHONE_PATTERN: /^[0-9+\-\s()]{7,20}$/,

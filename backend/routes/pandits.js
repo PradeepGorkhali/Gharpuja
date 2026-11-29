@@ -19,8 +19,10 @@ import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
 import { sanitizePhotoUrl } from '../utils/photo.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
+import { isWithinNepalBounds } from '../utils/geo.js';
 
 const router = express.Router();
+const DEFAULT_PANDIT_LOCATION = { lat: 27.3, lng: 87.15 };
 
 async function getRatingSummaries(panditUids) {
   if (panditUids.length === 0) return new Map();
@@ -118,8 +120,8 @@ router.put('/me', requireAuth, async (req, res, next) => {
     );
     const isAvailable = asBoolean(req.body?.isAvailable, true);
     const gpsEnabled = asBoolean(req.body?.gpsEnabled, false);
-    const lat = asNumber(req.body?.lat, 28.6139);
-    const lng = asNumber(req.body?.lng, 77.209);
+    const lat = asNumber(req.body?.lat, DEFAULT_PANDIT_LOCATION.lat);
+    const lng = asNumber(req.body?.lng, DEFAULT_PANDIT_LOCATION.lng);
     const photoURL = sanitizePhotoUrl(req.user.picture);
 
     if (
@@ -146,6 +148,10 @@ router.put('/me', requireAuth, async (req, res, next) => {
     }
     if (availableSlots.length === 0) {
       res.status(400).json({ error: 'Select at least one available time slot.' });
+      return;
+    }
+    if (!isWithinNepalBounds(lat, lng)) {
+      res.status(400).json({ error: 'Pandit location must be within Nepal.' });
       return;
     }
 
@@ -225,11 +231,24 @@ router.patch('/me/status', requireAuth, async (req, res, next) => {
     if (typeof req.body?.gpsEnabled === 'boolean') {
       updateFields.gpsEnabled = req.body.gpsEnabled;
     }
-    if (Number.isFinite(Number(req.body?.lat))) {
-      updateFields.lat = Number(req.body.lat);
+    const hasCoordinates =
+      req.body?.lat !== undefined || req.body?.lng !== undefined;
+    const lat = hasCoordinates ? Number(req.body?.lat) : existing.lat;
+    const lng = hasCoordinates ? Number(req.body?.lng) : existing.lng;
+    if (hasCoordinates) {
+      if (!isWithinNepalBounds(lat, lng)) {
+        res.status(400).json({ error: 'Pandit location must be within Nepal.' });
+        return;
+      }
+      updateFields.lat = lat;
+      updateFields.lng = lng;
     }
-    if (Number.isFinite(Number(req.body?.lng))) {
-      updateFields.lng = Number(req.body.lng);
+    if (
+      req.body?.gpsEnabled === true &&
+      !isWithinNepalBounds(lat, lng)
+    ) {
+      res.status(400).json({ error: 'Pandit location must be within Nepal.' });
+      return;
     }
 
     const updated = await PanditModel.findOneAndUpdate(

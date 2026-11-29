@@ -63,14 +63,14 @@ export function getFirebaseAdminApp() {
   return getApp();
 }
 
-function getFirebaseAdminAuth() {
+export function getFirebaseAdminAuth() {
   return getAuth(getFirebaseAdminApp());
 }
 
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required. Please sign in with Gmail.' });
+    res.status(401).json({ error: 'Authentication required. Please sign in.' });
     return;
   }
 

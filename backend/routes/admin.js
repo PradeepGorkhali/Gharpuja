@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+  ADMIN_EMAIL,
   DEFAULT_TIME_SLOTS,
   RITUAL_SERVICES,
   VALIDATION_LIMITS,
@@ -9,19 +10,89 @@ import {
   asNumber,
   asString,
   asStringArray,
+  getFirebaseAdminAuth,
   requireAdmin,
   requireAuth,
 } from '../middleware/auth.js';
 import { BlockedScheduleModel } from '../models/BlockedSchedule.js';
 import { BookingModel } from '../models/Booking.js';
+import { NotificationModel } from '../models/Notification.js';
 import { PanditModel } from '../models/Pandit.js';
+import { PushTokenModel } from '../models/PushToken.js';
 import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
+import { isWithinNepalBounds } from '../utils/geo.js';
+import { deleteUserRecords } from '../utils/userRecords.js';
 
 const router = express.Router();
 
 router.use(requireAuth, requireAdmin);
+
+function getAccountEmail(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function getAccountPassword(value) {
+  return typeof value === 'string' ? value : '';
+}
+
+function reportFirebaseAdminError(err, res, next) {
+  if (err?.code === 'auth/email-already-exists') {
+    res.status(409).json({ error: 'An account already exists for this email address.' });
+    return true;
+  }
+  if (err?.code === 'auth/invalid-email') {
+    res.status(400).json({ error: 'Enter a valid email address.' });
+    return true;
+  }
+  if (err?.code === 'auth/invalid-password') {
+    res.status(400).json({ error: 'Password must be 8-128 characters.' });
+    return true;
+  }
+  if (err?.code === 'auth/weak-password') {
+    res.status(400).json({ error: 'Password does not meet Firebase password requirements.' });
+    return true;
+  }
+  if (err?.code === 'auth/user-not-found') {
+    res.status(404).json({ error: 'Firebase account not found.' });
+    return true;
+  }
+  if (
+    err?.code === 'auth/insufficient-permission' ||
+    err?.code === 'app/invalid-credential'
+  ) {
+    res.status(503).json({
+      error: 'Firebase Admin credentials are missing or lack account-management permission.',
+    });
+    return true;
+  }
+  next(err);
+  return true;
+}
+
+async function rollbackFirebaseAccount(firebaseAuth, uid) {
+  try {
+    await firebaseAuth.deleteUser(uid);
+  } catch (err) {
+    console.error('Could not roll back Firebase account creation:', err);
+  }
+}
+
+async function rollbackCreatedRecords(uid, removePandit) {
+  if (removePandit) {
+    try {
+      await PanditModel.deleteOne({ uid });
+    } catch (err) {
+      console.error('Could not roll back created Pandit profile:', err);
+    }
+  }
+  try {
+    await UserModel.deleteOne({ uid });
+  } catch (err) {
+    console.error('Could not roll back created user profile:', err);
+  }
+}
 
 // Admin overview snapshot: all Pandits, Users, Bookings
 router.get('/overview', async (_req, res, next) => {
@@ -39,6 +110,118 @@ router.get('/overview', async (_req, res, next) => {
     });
   } catch (err) {
     next(err);
+  }
+});
+
+// Admin: create a Firebase account and linked Pandit profile
+router.post('/pandits', async (req, res, next) => {
+  let firebaseAuth;
+  let authUser;
+  let userCreated = false;
+  let panditCreated = false;
+  try {
+    const fullName = asString(req.body?.fullName, VALIDATION_LIMITS.FULL_NAME_MAX);
+    const email = getAccountEmail(req.body?.email);
+    const password = getAccountPassword(req.body?.password);
+    const phone = asString(req.body?.phone, VALIDATION_LIMITS.PHONE_MAX);
+    const address = asString(req.body?.address, VALIDATION_LIMITS.ADDRESS_MAX);
+    const experienceYears = Math.max(
+      0,
+      Math.min(80, Math.round(asNumber(req.body?.experienceYears, 0)))
+    );
+    const bio = asString(req.body?.bio, VALIDATION_LIMITS.BIO_MAX);
+    const approvalStatus = asString(req.body?.approvalStatus, 20);
+    const lat = Number(req.body?.lat);
+    const lng = Number(req.body?.lng);
+    const services = asStringArray(
+      req.body?.services,
+      VALIDATION_LIMITS.SERVICES_MAX,
+      VALIDATION_LIMITS.SERVICE_NAME_MAX
+    );
+    const availableSlots = asStringArray(
+      req.body?.availableSlots,
+      VALIDATION_LIMITS.SLOTS_MAX,
+      VALIDATION_LIMITS.SLOT_NAME_MAX
+    );
+
+    if (
+      fullName.length < VALIDATION_LIMITS.FULL_NAME_MIN ||
+      fullName.length > VALIDATION_LIMITS.FULL_NAME_MAX
+    ) {
+      res.status(400).json({ error: 'Full name must be 2-100 characters.' });
+      return;
+    }
+    if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Enter a valid email address.' });
+      return;
+    }
+    if (password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'Password must be 8-128 characters.' });
+      return;
+    }
+    if (!VALIDATION_LIMITS.PHONE_PATTERN.test(phone)) {
+      res.status(400).json({ error: 'Please enter a valid 7-20 digit phone number.' });
+      return;
+    }
+    if (
+      address.length < VALIDATION_LIMITS.ADDRESS_MIN ||
+      address.length > VALIDATION_LIMITS.ADDRESS_MAX
+    ) {
+      res.status(400).json({ error: 'Service address must be 5-240 characters.' });
+      return;
+    }
+    if (!isWithinNepalBounds(lat, lng)) {
+      res.status(400).json({ error: 'Pandit location must be within Nepal.' });
+      return;
+    }
+    if (!['pending', 'approved', 'rejected'].includes(approvalStatus)) {
+      res.status(400).json({ error: 'Invalid approval status.' });
+      return;
+    }
+    if (services.length === 0 || availableSlots.length === 0) {
+      res.status(400).json({ error: 'Select at least one service and available slot.' });
+      return;
+    }
+
+    firebaseAuth = getFirebaseAdminAuth();
+    authUser = await firebaseAuth.createUser({ email, password, displayName: fullName });
+    const createdUser = await UserModel.create({
+      uid: authUser.uid,
+      displayName: fullName,
+      email,
+      phone,
+      photoURL: '',
+    });
+    userCreated = true;
+    const created = await PanditModel.create({
+      uid: authUser.uid,
+      fullName,
+      phone,
+      address,
+      experienceYears,
+      bio,
+      approvalStatus,
+      isAvailable: asBoolean(req.body?.isAvailable, true),
+      gpsEnabled: asBoolean(req.body?.gpsEnabled, true),
+      lat,
+      lng,
+      services,
+      availableSlots,
+    });
+    panditCreated = true;
+
+    res.status(201).json({
+      pandit: serializeDoc(created),
+      user: serializeDoc(createdUser),
+    });
+  } catch (err) {
+    if (authUser) {
+      if (panditCreated || userCreated) {
+        await rollbackCreatedRecords(authUser.uid, panditCreated);
+      }
+      await rollbackFirebaseAccount(firebaseAuth, authUser.uid);
+    }
+    reportFirebaseAdminError(err, res, next);
   }
 });
 
@@ -107,6 +290,13 @@ router.put('/pandits/:uid', async (req, res, next) => {
       return;
     }
 
+    const lat = Number(req.body?.lat);
+    const lng = Number(req.body?.lng);
+    if (!isWithinNepalBounds(lat, lng)) {
+      res.status(400).json({ error: 'Pandit location must be within Nepal.' });
+      return;
+    }
+
     const services = asStringArray(
       req.body?.services,
       VALIDATION_LIMITS.SERVICES_MAX,
@@ -133,8 +323,8 @@ router.put('/pandits/:uid', async (req, res, next) => {
           approvalStatus,
           isAvailable: asBoolean(req.body?.isAvailable, true),
           gpsEnabled: asBoolean(req.body?.gpsEnabled, false),
-          lat: asNumber(req.body?.lat, 28.6139),
-          lng: asNumber(req.body?.lng, 77.209),
+          lat,
+          lng,
           services: services.length > 0 ? services : [RITUAL_SERVICES[0]],
           availableSlots:
             availableSlots.length > 0 ? availableSlots : [DEFAULT_TIME_SLOTS[0]],
@@ -168,7 +358,57 @@ router.delete('/pandits/:uid', async (req, res, next) => {
   }
 });
 
-// Edit User record
+// Admin: create a Firebase-backed user account
+router.post('/users', async (req, res, next) => {
+  let firebaseAuth;
+  let authUser;
+  let userCreated = false;
+  try {
+    const displayName = asString(
+      req.body?.displayName,
+      VALIDATION_LIMITS.DISPLAY_NAME_MAX
+    );
+    const email = getAccountEmail(req.body?.email);
+    const password = getAccountPassword(req.body?.password);
+    const phone = asString(req.body?.phone, VALIDATION_LIMITS.PHONE_MAX);
+    if (!displayName) {
+      res.status(400).json({ error: 'Display name is required.' });
+      return;
+    }
+    if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Enter a valid email address.' });
+      return;
+    }
+    if (password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'Password must be 8-128 characters.' });
+      return;
+    }
+    if (phone && !VALIDATION_LIMITS.PHONE_PATTERN.test(phone)) {
+      res.status(400).json({ error: 'User phone must be 7-20 valid digits or empty.' });
+      return;
+    }
+
+    firebaseAuth = getFirebaseAdminAuth();
+    authUser = await firebaseAuth.createUser({ email, password, displayName });
+    const created = await UserModel.create({
+      uid: authUser.uid,
+      displayName,
+      email,
+      phone,
+      photoURL: '',
+    });
+    userCreated = true;
+    res.status(201).json({ user: serializeDoc(created) });
+  } catch (err) {
+    if (authUser) {
+      if (userCreated) await rollbackCreatedRecords(authUser.uid, false);
+      await rollbackFirebaseAccount(firebaseAuth, authUser.uid);
+    }
+    reportFirebaseAdminError(err, res, next);
+  }
+});
+
+// Edit User record and Firebase account
 router.put('/users/:uid', async (req, res, next) => {
   try {
     const displayName = asString(
@@ -180,34 +420,77 @@ router.put('/users/:uid', async (req, res, next) => {
       res.status(400).json({ error: 'User phone must be 7-20 valid digits or empty.' });
       return;
     }
+    if (!displayName) {
+      res.status(400).json({ error: 'Display name is required.' });
+      return;
+    }
+    const password = getAccountPassword(req.body?.password);
+    if (password && (password.length < 8 || password.length > 128)) {
+      res.status(400).json({ error: 'Password must be 8-128 characters.' });
+      return;
+    }
 
-    const updated = await UserModel.findOneAndUpdate(
-      { uid: req.params.uid },
-      {
-        $set: {
-          ...(displayName ? { displayName } : {}),
-          phone,
-        },
-      },
-      { new: true }
-    );
-    if (!updated) {
+    const existing = await UserModel.findOne({ uid: req.params.uid });
+    if (!existing) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
+    const firebaseAuth = getFirebaseAdminAuth();
+    const previousProfile = {
+      displayName: existing.displayName,
+      phone: existing.phone,
+    };
+    existing.displayName = displayName;
+    existing.phone = phone;
+    const updated = await existing.save();
+    try {
+      await firebaseAuth.updateUser(existing.uid, {
+        displayName,
+        ...(password ? { password } : {}),
+      });
+    } catch (err) {
+      existing.displayName = previousProfile.displayName;
+      existing.phone = previousProfile.phone;
+      try {
+        await existing.save();
+      } catch (rollbackErr) {
+        console.error('Could not roll back user profile update:', rollbackErr);
+      }
+      throw err;
+    }
     res.json({ user: serializeDoc(updated) });
   } catch (err) {
-    next(err);
+    reportFirebaseAdminError(err, res, next);
   }
 });
 
-// Delete User record
+// Delete Firebase account and all linked records
 router.delete('/users/:uid', async (req, res, next) => {
   try {
-    await UserModel.deleteOne({ uid: req.params.uid });
+    const uid = req.params.uid;
+    const existing = await UserModel.findOne({ uid });
+    if (!existing) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    if (
+      uid === req.user.uid ||
+      existing.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+    ) {
+      res.status(403).json({ error: 'The admin account cannot be deleted here.' });
+      return;
+    }
+
+    const firebaseAuth = getFirebaseAdminAuth();
+    try {
+      await firebaseAuth.deleteUser(uid);
+    } catch (err) {
+      if (err?.code !== 'auth/user-not-found') throw err;
+    }
+    await deleteUserRecords(uid);
     res.json({ deleted: true });
   } catch (err) {
-    next(err);
+    reportFirebaseAdminError(err, res, next);
   }
 });
 

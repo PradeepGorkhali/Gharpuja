@@ -18,8 +18,8 @@ const panditSchema = new mongoose.Schema(
     },
     isAvailable: { type: Boolean, default: true, index: true },
     gpsEnabled: { type: Boolean, default: false },
-    lat: { type: Number, required: true, default: 28.6139 },
-    lng: { type: Number, required: true, default: 77.209 },
+    lat: { type: Number, required: true, default: 27.3 },
+    lng: { type: Number, required: true, default: 87.15 },
     photoURL: { type: String, default: '', maxlength: 350000 },
   },
   { timestamps: true }
