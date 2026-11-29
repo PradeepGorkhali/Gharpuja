@@ -22,6 +22,7 @@ export function Navbar({
   pendingRequestCount,
   unreadNotificationCount,
   onOpenNotifications,
+  bhajanControlTargetRef,
 }) {
   const { lang, toggleLang, t } = useI18n();
 
@@ -70,6 +71,10 @@ export function Navbar({
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div
+              ref={bhajanControlTargetRef}
+              className={currentView === 'map' ? 'hidden' : 'inline-flex'}
+            />
             <button
               type="button"
               onClick={toggleLang}

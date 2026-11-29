@@ -1,6 +1,25 @@
 import { VALIDATION_LIMITS } from '../constants.js';
 
-export const DEFAULT_MAP_CENTER = { lat: 28.6139, lng: 77.209 };
+export const DEFAULT_MAP_CENTER = { lat: 27.3, lng: 87.15 };
+export const NEPAL_MAP_BOUNDS = [
+  [80, 26.3],
+  [88.3, 30.5],
+];
+export const KOSHI_MAP_BOUNDS = [
+  [86, 26.3],
+  [88.3, 28.3],
+];
+
+export function isWithinNepalBounds(lat, lng) {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= NEPAL_MAP_BOUNDS[0][1] &&
+    lat <= NEPAL_MAP_BOUNDS[1][1] &&
+    lng >= NEPAL_MAP_BOUNDS[0][0] &&
+    lng <= NEPAL_MAP_BOUNDS[1][0]
+  );
+}
 
 export function calculateDistanceKm(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => (deg * Math.PI) / 180;

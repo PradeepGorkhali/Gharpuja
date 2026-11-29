@@ -9,12 +9,112 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #FFFBF2;
+    background-color: #1b1228;
     color: #291512;
   }
 
   h1, h2, .font-display {
     font-family: var(--font-display);
+  }
+}
+
+.particle-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 15% 20%, rgb(132 91 184 / 18%), transparent 38%),
+    radial-gradient(ellipse at 88% 78%, rgb(100 67 156 / 16%), transparent 40%),
+    linear-gradient(145deg, #170f24, #2d1d46 52%, #1b112e);
+}
+
+.particle-background::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100vw, 100vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: "";
+  background:
+    radial-gradient(circle at center, rgb(241 224 255 / 35%) 0 1%, rgb(174 126 237 / 18%) 3% 7%, transparent 32%),
+    conic-gradient(
+      from 12deg at 50% 50%,
+      transparent 0deg 18deg,
+      rgb(172 127 237 / 12%) 28deg 39deg,
+      transparent 52deg 98deg,
+      rgb(134 105 225 / 10%) 112deg 124deg,
+      transparent 138deg 198deg,
+      rgb(188 134 234 / 11%) 211deg 224deg,
+      transparent 238deg 297deg,
+      rgb(145 113 232 / 10%) 311deg 324deg,
+      transparent 338deg
+    );
+  filter: blur(22px);
+  opacity: 0.8;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  animation: galaxy-spin 180s linear infinite;
+}
+
+.particle-background::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 55%), transparent 100%),
+    radial-gradient(1px 1px at 72% 44%, rgb(224 210 255 / 55%), transparent 100%),
+    radial-gradient(1px 1px at 37% 81%, rgb(255 255 255 / 45%), transparent 100%);
+  background-size: 173px 191px, 239px 223px, 281px 263px;
+  opacity: 0.55;
+  animation: starfield-drift 90s linear infinite;
+}
+
+.particle-background__object {
+  position: absolute;
+  line-height: 1;
+  opacity: 0;
+  animation: particle-drift var(--particle-duration) ease-in-out var(--particle-delay) infinite;
+}
+
+.particle-background__object--moon {
+  color: #e7ddff;
+  text-shadow: 0 0 14px rgb(210 192 255 / 55%);
+}
+
+.particle-background__object--sun {
+  color: #f5d894;
+  text-shadow: 0 0 14px rgb(245 216 148 / 48%);
+}
+
+.particle-background__object--star {
+  color: #d7c8ff;
+  text-shadow: 0 0 12px rgb(205 184 255 / 55%);
+}
+
+@keyframes galaxy-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(342deg);
+  }
+}
+
+@keyframes starfield-drift {
+  to {
+    background-position: 173px -191px, -239px 223px, 281px -263px;
+  }
+}
+
+@keyframes particle-drift {
+  0%, 100% {
+    transform: translate3d(0, 18px, 0) scale(0.7);
+    opacity: 0;
+  }
+  20%, 75% {
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(12px, -28px, 0) scale(1.15);
   }
 }
 
@@ -40,6 +140,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pandit-circle-ripple {
+    animation: none;
+  }
+
+  .particle-background__object {
+    animation: none;
+    opacity: 0.24;
+  }
+
+  .particle-background::before,
+  .particle-background::after {
     animation: none;
   }
 }

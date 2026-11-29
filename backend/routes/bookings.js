@@ -359,6 +359,114 @@ router.post('/:id/review', requireAuth, async (req, res, next) => {
   }
 });
 
+// Devotee: edit their review while the booking remains eligible
+router.put('/:id/review', requireAuth, async (req, res, next) => {
+  try {
+    const rating = req.body?.rating;
+    const comment = asString(
+      req.body?.comment,
+      VALIDATION_LIMITS.REVIEW_COMMENT_MAX
+    );
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      res.status(400).json({ error: 'Rating must be a whole number from 1 to 5.' });
+      return;
+    }
+
+    const booking = await BookingModel.findById(req.params.id);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    if (booking.userId !== req.user.uid) {
+      res.status(403).json({ error: 'You cannot edit this review.' });
+      return;
+    }
+    if (booking.status !== 'completed' || booking.completedBy === 'admin') {
+      res.status(409).json({ error: 'Only a Pandit-completed booking can be reviewed.' });
+      return;
+    }
+    if (booking.rating === null || booking.rating === undefined) {
+      res.status(409).json({ error: 'This booking does not have a review to edit.' });
+      return;
+    }
+
+    const updated = await BookingModel.findOneAndUpdate(
+      {
+        _id: booking._id,
+        userId: req.user.uid,
+        status: 'completed',
+        completedBy: { $ne: 'admin' },
+        rating: { $gte: 1, $lte: 5 },
+      },
+      {
+        $set: {
+          rating,
+          reviewComment: comment,
+          reviewedAt: new Date(),
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      res.status(409).json({ error: 'This review is no longer available to edit.' });
+      return;
+    }
+
+    res.json({ booking: serializeDoc(updated) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Devotee: remove their review without deleting the booking
+router.delete('/:id/review', requireAuth, async (req, res, next) => {
+  try {
+    const booking = await BookingModel.findById(req.params.id);
+    if (!booking) {
+      res.status(404).json({ error: 'Booking not found.' });
+      return;
+    }
+    if (booking.userId !== req.user.uid) {
+      res.status(403).json({ error: 'You cannot delete this review.' });
+      return;
+    }
+    if (booking.status !== 'completed' || booking.completedBy === 'admin') {
+      res.status(409).json({ error: 'Only a Pandit-completed booking review can be deleted.' });
+      return;
+    }
+    if (booking.rating === null || booking.rating === undefined) {
+      res.status(409).json({ error: 'This booking does not have a review to delete.' });
+      return;
+    }
+
+    const updated = await BookingModel.findOneAndUpdate(
+      {
+        _id: booking._id,
+        userId: req.user.uid,
+        status: 'completed',
+        completedBy: { $ne: 'admin' },
+        rating: { $gte: 1, $lte: 5 },
+      },
+      {
+        $set: {
+          rating: null,
+          reviewComment: '',
+          reviewedAt: null,
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      res.status(409).json({ error: 'This review is no longer available to delete.' });
+      return;
+    }
+
+    res.json({ booking: serializeDoc(updated) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Delete booking permanently (devotee owner or pandit)
 router.delete('/:id', requireAuth, async (req, res, next) => {
   try {

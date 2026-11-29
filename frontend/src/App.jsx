@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { Bell, MapPin, Phone, UserPlus, X } from 'lucide-react';
 import { AdminPanelView } from './components/AdminPanelView.jsx';
 import { BookingModal } from './components/BookingModal.jsx';
+import { BhajanPlayer } from './components/BhajanPlayer.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { MyBookingsView } from './components/MyBookingsView.jsx';
 import { Navbar } from './components/Navbar.jsx';
@@ -13,6 +14,7 @@ import { PanditPortalView } from './components/PanditPortalView.jsx';
 import { PanditSummarySheet } from './components/PanditSummarySheet.jsx';
 import { PanditAvatar } from './components/PanditAvatar.jsx';
 import { PanditRatingSummary } from './components/PanditRatingSummary.jsx';
+import { ParticleBackground } from './components/ParticleBackground.jsx';
 import { ADMIN_EMAIL } from './constants.js';
 import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from './lib/api.js';
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase.js';
@@ -29,6 +31,7 @@ import {
   DEFAULT_MAP_CENTER,
   formatDistance,
   getBestAvailablePosition,
+  isWithinNepalBounds,
 } from './lib/geo.js';
 import { LanguageProvider, translateService, useI18n } from './lib/i18n.jsx';
 
@@ -37,6 +40,8 @@ const NOTIFICATION_SOUND_STORAGE_KEY = 'gharmapuja_notification_sound';
 function GharmaPujaApp() {
   const { lang, t } = useI18n();
   const [currentView, setCurrentView] = useState('map');
+  const [bhajanControlTarget, setBhajanControlTarget] = useState(null);
+  const [navbarBhajanControlTarget, setNavbarBhajanControlTarget] = useState(null);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [userProfile, setUserProfile] = useState(null);
@@ -155,10 +160,6 @@ function GharmaPujaApp() {
     setFocusLocation({ ...coords });
     setLocateTrigger((c) => c + 1);
   }, []);
-
-  useEffect(() => {
-    void requestUserGps(false);
-  }, [requestUserGps]);
 
   const checkDbHealth = useCallback(async (forceRetry = false) => {
     try {
@@ -395,7 +396,7 @@ function GharmaPujaApp() {
 
   const liveGpsPandits = useMemo(() => {
     return availablePandits
-      .filter((p) => p.gpsEnabled && Number.isFinite(p.lat) && Number.isFinite(p.lng))
+      .filter((p) => p.gpsEnabled && isWithinNepalBounds(p.lat, p.lng))
       .sort((a, b) => {
         const distA = calculateDistanceKm(userLocation.lat, userLocation.lng, a.lat, a.lng);
         const distB = calculateDistanceKm(userLocation.lat, userLocation.lng, b.lat, b.lng);
@@ -419,7 +420,8 @@ function GharmaPujaApp() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFBF2] text-red-950 pb-20 md:pb-0 overflow-x-hidden">
+    <div className="relative isolate min-h-screen flex flex-col overflow-x-hidden bg-[#1b1228] text-red-950 pb-20 md:pb-0">
+      <ParticleBackground />
       <Navbar
         currentView={currentView}
         onSelectView={setCurrentView}
@@ -431,10 +433,11 @@ function GharmaPujaApp() {
         pendingRequestCount={pendingRequestCount}
         unreadNotificationCount={unreadNotificationCount}
         onOpenNotifications={() => setNotificationsOpen(true)}
+        bhajanControlTargetRef={setNavbarBhajanControlTarget}
       />
 
       {authError && (
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">
           <div className="bg-red-50 border border-red-300 text-red-900 text-xs px-4 py-2.5 rounded-xl flex items-center justify-between">
             <span>{authError}</span>
             <button
@@ -480,18 +483,11 @@ function GharmaPujaApp() {
         </div>
       )}
 
-      <main className="flex-1 flex flex-col min-w-0 w-full">
+      <main className="relative z-10 flex-1 flex flex-col min-w-0 w-full">
         {currentView === 'map' && (
           <section className="max-w-7xl mx-auto w-full min-w-0 px-3 sm:px-6 py-4 sm:py-6 flex-1 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-red-950 text-balance">
-                  {t.homeHeroTitle}
-                </h1>
-                <p className="text-xs sm:text-sm text-stone-700 mt-0.5">
-                  {t.homeHeroSubtitle}
-                </p>
-              </div>
+            <div className="flex items-center justify-end gap-2">
+              <div ref={setBhajanControlTarget} />
               <button
                 type="button"
                 onClick={() => setCurrentView('pandit-portal')}
@@ -687,6 +683,13 @@ function GharmaPujaApp() {
         onClose={() => setNotificationsOpen(false)}
         onNavigate={setCurrentView}
         isAdmin={isAdmin}
+      />
+
+      <BhajanPlayer
+        controlTarget={
+          currentView === 'map' ? bhajanControlTarget : navbarBhajanControlTarget
+        }
+        compact={currentView !== 'map'}
       />
 
       {bookingTargetPandit && (

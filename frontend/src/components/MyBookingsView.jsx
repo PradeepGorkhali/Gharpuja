@@ -53,6 +53,8 @@ export function MyBookingsView({
   const [reviewErrors, setReviewErrors] = useState({});
   const [reviewSubmittingId, setReviewSubmittingId] = useState(null);
   const [savedReviews, setSavedReviews] = useState({});
+  const [reviewEditingId, setReviewEditingId] = useState(null);
+  const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState(null);
   const [confirmDeleteBookingId, setConfirmDeleteBookingId] = useState(null);
 
   const [displayName, setDisplayName] = useState('');
@@ -162,6 +164,7 @@ export function MyBookingsView({
 
   const handleSubmitReview = async (bk) => {
     const draft = reviewDrafts[bk.id] || { rating: 0, comment: '' };
+    const editingReview = reviewEditingId === bk.id;
     if (!draft.rating) {
       setReviewErrors((prev) => ({ ...prev, [bk.id]: t.ratingRequired }));
       return;
@@ -171,7 +174,7 @@ export function MyBookingsView({
     setReviewErrors((prev) => ({ ...prev, [bk.id]: '' }));
     try {
       const result = await apiRequest(`/api/bookings/${bk.id}/review`, {
-        method: 'POST',
+        method: editingReview ? 'PUT' : 'POST',
         authRequired: true,
         body: {
           rating: draft.rating,
@@ -185,6 +188,35 @@ export function MyBookingsView({
           comment: result.booking.reviewComment || '',
         },
       }));
+      setReviewEditingId(null);
+      setConfirmDeleteReviewId(null);
+      triggerDataRefresh('bookings');
+    } catch (err) {
+      setReviewErrors((prev) => ({
+        ...prev,
+        [bk.id]: err instanceof Error ? err.message : t.reviewSubmitFailed,
+      }));
+    } finally {
+      setReviewSubmittingId(null);
+    }
+  };
+
+  const handleDeleteReview = async (bk) => {
+    setReviewSubmittingId(bk.id);
+    setReviewErrors((prev) => ({ ...prev, [bk.id]: '' }));
+    try {
+      await apiRequest(`/api/bookings/${bk.id}/review`, {
+        method: 'DELETE',
+        authRequired: true,
+      });
+      setSavedReviews((prev) => ({ ...prev, [bk.id]: null }));
+      setReviewDrafts((prev) => {
+        const next = { ...prev };
+        delete next[bk.id];
+        return next;
+      });
+      setConfirmDeleteReviewId(null);
+      setReviewEditingId(null);
       triggerDataRefresh('bookings');
     } catch (err) {
       setReviewErrors((prev) => ({
@@ -291,10 +323,10 @@ export function MyBookingsView({
     <section className="max-w-4xl mx-auto w-full min-w-0 px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-red-950">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-white">
             {t.myPujaBookingsTitle}
           </h1>
-          <p className="text-sm text-stone-700 mt-1">{t.myPujaBookingsDesc}</p>
+          <p className="text-sm text-white/80 mt-1">{t.myPujaBookingsDesc}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
@@ -485,12 +517,19 @@ export function MyBookingsView({
               {bk.status === 'completed' && bk.completedBy !== 'admin' && (
                 <div className="bg-[#FFF8EB] border border-amber-300 rounded-xl p-3.5 space-y-3">
                   {(() => {
-                    const review = bk.rating
-                      ? { rating: bk.rating, comment: bk.reviewComment || '' }
-                      : savedReviews[bk.id];
-                    if (review) {
+                    const hasReviewOverride = Object.prototype.hasOwnProperty.call(
+                      savedReviews,
+                      bk.id
+                    );
+                    const review = hasReviewOverride
+                      ? savedReviews[bk.id]
+                      : bk.rating
+                        ? { rating: bk.rating, comment: bk.reviewComment || '' }
+                        : null;
+                    const editingReview = reviewEditingId === bk.id;
+                    if (review && !editingReview) {
                       return (
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <h3 className="text-xs font-bold text-red-900">
                               {t.reviewSubmitted}
@@ -505,15 +544,81 @@ export function MyBookingsView({
                               {review.comment}
                             </p>
                           )}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            {reviewErrors[bk.id] ? (
+                              <p role="alert" className="text-xs text-red-800">
+                                {reviewErrors[bk.id]}
+                              </p>
+                            ) : (
+                              <span />
+                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={reviewSubmittingId === bk.id}
+                                onClick={() => {
+                                  setReviewDrafts((prev) => ({
+                                    ...prev,
+                                    [bk.id]: {
+                                      rating: review.rating,
+                                      comment: review.comment || '',
+                                    },
+                                  }));
+                                  setReviewErrors((prev) => ({ ...prev, [bk.id]: '' }));
+                                  setConfirmDeleteReviewId(null);
+                                  setReviewEditingId(bk.id);
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-red-950 bg-white border border-amber-300 hover:bg-amber-50 rounded-xl min-h-[38px] disabled:opacity-60"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{t.edit}</span>
+                              </button>
+                              {confirmDeleteReviewId === bk.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={reviewSubmittingId === bk.id}
+                                    onClick={() => void handleDeleteReview(bk)}
+                                    className="px-3 py-2 text-xs font-semibold text-amber-50 bg-red-800 hover:bg-red-900 rounded-xl min-h-[38px] disabled:opacity-60"
+                                  >
+                                    {reviewSubmittingId === bk.id
+                                      ? t.deleting
+                                      : t.confirmDelete}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={reviewSubmittingId === bk.id}
+                                    onClick={() => setConfirmDeleteReviewId(null)}
+                                    className="px-2.5 py-2 text-xs font-medium text-stone-700 bg-white border border-amber-300 rounded-xl min-h-[38px] disabled:opacity-60"
+                                  >
+                                    {t.keep}
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={reviewSubmittingId === bk.id}
+                                  onClick={() => setConfirmDeleteReviewId(bk.id)}
+                                  className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-red-800 bg-red-50 hover:bg-red-100 border border-red-300 rounded-xl min-h-[38px] disabled:opacity-60"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{t.deleteWord}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       );
                     }
 
-                    const draft = reviewDrafts[bk.id] || { rating: 0, comment: '' };
+                    const draft = reviewDrafts[bk.id] || {
+                      rating: review?.rating || 0,
+                      comment: review?.comment || '',
+                    };
                     return (
                       <>
                         <h3 className="text-xs font-bold text-red-900">
-                          {t.leaveReview}
+                          {editingReview ? t.editReview : t.leaveReview}
                         </h3>
                         <div
                           className="flex items-center gap-1"
@@ -576,9 +681,26 @@ export function MyBookingsView({
                           className="px-4 py-2 bg-red-800 text-amber-50 rounded-xl text-xs font-semibold hover:bg-red-900 disabled:opacity-60 min-h-[40px]"
                         >
                           {reviewSubmittingId === bk.id
-                            ? t.submittingReview
-                            : t.submitReview}
+                            ? editingReview
+                              ? t.savingReview
+                              : t.submittingReview
+                            : editingReview
+                              ? t.saveReview
+                              : t.submitReview}
                         </button>
+                        {editingReview && (
+                          <button
+                            type="button"
+                            disabled={reviewSubmittingId === bk.id}
+                            onClick={() => {
+                              setReviewEditingId(null);
+                              setReviewErrors((prev) => ({ ...prev, [bk.id]: '' }));
+                            }}
+                            className="ml-2 px-4 py-2 bg-white border border-amber-300 text-stone-700 rounded-xl text-xs font-semibold hover:bg-amber-50 disabled:opacity-60 min-h-[40px]"
+                          >
+                            {t.cancel}
+                          </button>
+                        )}
                       </>
                     );
                   })()}

@@ -2,7 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Compass, Crosshair, Loader2, LocateFixed, Search, X } from 'lucide-react';
+import purohitMarkerUrl from '../assets/images/purohit-map-marker.svg';
 import { useI18n } from '../lib/i18n.jsx';
+import {
+  isWithinNepalBounds,
+  KOSHI_MAP_BOUNDS,
+  NEPAL_MAP_BOUNDS,
+} from '../lib/geo.js';
 
 const MAP_STYLE_URL =
   import.meta.env.VITE_MAP_STYLE_URL ||
@@ -12,54 +18,31 @@ const PLACE_SEARCH_URL =
   'https://nominatim.openstreetmap.org/search';
 const MIN_SEARCH_INTERVAL_MS = 1100;
 
-function isSafeImageSrc(url) {
-  if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  return (
-    /^https?:\/\//i.test(trimmed) ||
-    /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(trimmed)
-  );
-}
-
 function createPanditMarker(pandit, isSelected, onSelectPandit) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.className = 'group relative flex items-center justify-center w-14 h-14 cursor-pointer focus:outline-none';
+  element.className = 'group relative flex items-center justify-center w-10 h-12 cursor-pointer focus:outline-none';
   element.setAttribute('aria-label', `View ${pandit.fullName} details`);
   element.title = `${pandit.fullName} — Tap for Shubh Ritual Details`;
 
   const ripple = document.createElement('span');
-  ripple.className = `pandit-circle-ripple absolute w-12 h-12 rounded-full ${
+  ripple.className = `pandit-circle-ripple absolute top-1 w-6 h-6 rounded-full ${
     isSelected ? 'bg-red-700/45' : 'bg-amber-400/55'
   }`;
 
   const avatar = document.createElement('span');
-  avatar.className = `relative flex items-center justify-center rounded-full border-2 border-amber-300 shadow-md transition-transform duration-150 overflow-hidden bg-red-800 ${
+  avatar.className = `relative block transition-transform duration-150 ${
     isSelected
-      ? 'w-12 h-12 scale-110 ring-4 ring-amber-300/85'
-      : 'w-10 h-10 group-hover:scale-110'
+      ? 'w-10 h-12 scale-110 drop-shadow-[0_0_4px_rgba(252,211,77,0.9)]'
+      : 'w-9 h-11 group-hover:scale-110'
   }`;
 
-  if (isSafeImageSrc(pandit.photoURL)) {
-    const image = document.createElement('img');
-    image.src = pandit.photoURL.trim();
-    image.alt = '';
-    image.referrerPolicy = 'no-referrer';
-    image.className = 'w-full h-full object-cover';
-    image.addEventListener(
-      'error',
-      () => {
-        image.remove();
-        avatar.textContent = pandit.fullName?.trim()?.slice(0, 1) || 'ॐ';
-        avatar.classList.add('text-amber-50', 'font-semibold');
-      },
-      { once: true }
-    );
-    avatar.append(image);
-  } else {
-    avatar.textContent = pandit.fullName?.trim()?.slice(0, 1) || 'ॐ';
-    avatar.classList.add('text-amber-50', 'font-semibold');
-  }
+  const image = document.createElement('img');
+  image.src = purohitMarkerUrl;
+  image.alt = '';
+  image.draggable = false;
+  image.className = 'w-full h-full object-contain';
+  avatar.append(image);
 
   const label = document.createElement('span');
   label.className = `pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-red-950/90 text-amber-50 text-[10px] font-semibold shadow-sm border border-amber-400/70 ${
@@ -118,6 +101,7 @@ export function PanditMap({
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
   const [searchRateLimited, setSearchRateLimited] = useState(false);
+  const [mapLocationError, setMapLocationError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -136,7 +120,9 @@ export function PanditMap({
           container: mapContainerRef.current,
           style: MAP_STYLE_URL,
           center: [initialCenter.lng, initialCenter.lat],
-          zoom: 13,
+          zoom: 7,
+          minZoom: 5.5,
+          maxBounds: NEPAL_MAP_BOUNDS,
           attributionControl: true,
         });
         mapRef.current = mapInstance;
@@ -146,10 +132,16 @@ export function PanditMap({
         );
         mapInstance.on('click', (event) => {
           if (!isPickingLocationRef.current) return;
-          onSetManualLocation({
+          const coords = {
             lat: Number(event.lngLat.lat.toFixed(6)),
             lng: Number(event.lngLat.lng.toFixed(6)),
-          });
+          };
+          if (!isWithinNepalBounds(coords.lat, coords.lng)) {
+            setMapLocationError(true);
+            return;
+          }
+          setMapLocationError(false);
+          onSetManualLocation(coords);
           isPickingLocationRef.current = false;
           setIsPickingLocation(false);
         });
@@ -162,6 +154,7 @@ export function PanditMap({
         mapInstance.once('load', () => {
           hasLoaded = true;
           if (active) {
+            mapInstance.fitBounds(KOSHI_MAP_BOUNDS, { padding: 24, duration: 0 });
             setMapReady(true);
             setMapError(false);
           }
@@ -204,6 +197,13 @@ export function PanditMap({
         setSearchRateLimited(false);
         return;
       }
+      if (!isWithinNepalBounds(lat, lng)) {
+        setMapLocationError(true);
+        setSearchFailed(false);
+        setSearchRateLimited(false);
+        return;
+      }
+      setMapLocationError(false);
       onSetManualLocation({
         lat: Number(lat.toFixed(6)),
         lng: Number(lng.toFixed(6)),
@@ -225,7 +225,11 @@ export function PanditMap({
       const cacheKey = query.toLocaleLowerCase();
       const cachedResults = searchCacheRef.current.get(cacheKey);
       if (cachedResults) {
-        setSearchResults(cachedResults);
+        const nepalResults = cachedResults.filter((place) =>
+          isWithinNepalBounds(Number(place.lat), Number(place.lon))
+        );
+        setSearchResults(nepalResults);
+        setMapLocationError(cachedResults.length > 0 && nepalResults.length === 0);
         setSearchFailed(false);
         setSearchRateLimited(false);
         return;
@@ -244,6 +248,7 @@ export function PanditMap({
       setSearchLoading(true);
       setSearchFailed(false);
       setSearchRateLimited(false);
+      setMapLocationError(false);
       setSearchResults([]);
 
       try {
@@ -251,6 +256,7 @@ export function PanditMap({
         url.searchParams.set('format', 'jsonv2');
         url.searchParams.set('limit', '5');
         url.searchParams.set('q', query);
+        url.searchParams.set('countrycodes', 'np');
         url.searchParams.set('accept-language', lang === 'ne' ? 'ne,en' : 'en');
 
         const response = await fetch(url, { signal: controller.signal });
@@ -262,7 +268,11 @@ export function PanditMap({
           throw new Error('Place search returned an invalid response.');
         }
         searchCacheRef.current.set(cacheKey, results);
-        setSearchResults(results);
+        const nepalResults = results.filter((place) =>
+          isWithinNepalBounds(Number(place.lat), Number(place.lon))
+        );
+        setSearchResults(nepalResults);
+        setMapLocationError(results.length > 0 && nepalResults.length === 0);
       } catch (error) {
         if (error?.name === 'AbortError') return;
         console.warn('Could not search map locations:', error);
@@ -320,7 +330,7 @@ export function PanditMap({
           pandit.uid === selectedPanditId,
           onSelectPandit
         ),
-        anchor: 'center',
+        anchor: 'bottom',
       })
         .setLngLat([pandit.lng, pandit.lat])
         .addTo(map)
@@ -350,7 +360,7 @@ export function PanditMap({
         className="absolute inset-0 min-h-[420px]"
         style={{ width: '100%', height: '100%' }}
         role="region"
-        aria-label="Map showing nearby pandits"
+        aria-label="Nepal map showing pandits with live GPS"
       />
 
       {mapError && (
@@ -390,6 +400,7 @@ export function PanditMap({
                   setSearchLoading(false);
                   setSearchFailed(false);
                   setSearchRateLimited(false);
+                  setMapLocationError(false);
                 }}
                 placeholder={t.searchCityPlaceholder}
                 aria-label={t.searchCityPlaceholder}
@@ -499,6 +510,14 @@ export function PanditMap({
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
+          </div>
+        )}
+        {mapLocationError && (
+          <div
+            role="status"
+            className="pointer-events-auto self-center bg-amber-100/95 backdrop-blur-sm border border-amber-400 text-red-950 text-xs px-3.5 py-2.5 rounded-xl shadow-sm"
+          >
+            {t.mapOutsideNepal}
           </div>
         )}
       </div>
