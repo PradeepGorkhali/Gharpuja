@@ -42,8 +42,8 @@ export function createApiRouter() {
   api.use(sanitizeRequestBody);
 
   api.get('/health', async (req, res) => {
-    if (!isDbConnected() && req.query?.retry === '1') {
-      await connectDB({ force: true });
+    if (!isDbConnected()) {
+      await connectDB({ force: req.query?.retry === '1' });
     }
     const status = getDbStatus();
     res.json({
