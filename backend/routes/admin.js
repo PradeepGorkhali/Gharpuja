@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import {
   ADMIN_EMAIL,
   DEFAULT_TIME_SLOTS,
@@ -24,14 +25,19 @@ import { UserModel } from '../models/User.js';
 import { BlogCommentModel } from '../models/BlogComment.js';
 import { BlogInteractionModel } from '../models/BlogInteraction.js';
 import { BlogPostModel } from '../models/BlogPost.js';
+import { KarmakandaCommentModel } from '../models/KarmakandaComment.js';
 import { KarmakandaArticleModel } from '../models/KarmakandaArticle.js';
+import { KarmakandaInteractionModel } from '../models/KarmakandaInteraction.js';
 import { VisitorEventModel } from '../models/VisitorEvent.js';
 import { VisitorSessionModel } from '../models/VisitorSession.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
 import { isWithinNepalBounds } from '../utils/geo.js';
 import { deleteUserRecords } from '../utils/userRecords.js';
 import { validateBlogPostInput } from '../utils/blogPosts.js';
-import { validateKarmakandaArticleInput } from '../utils/karmakanda.js';
+import {
+  validateKarmakandaArticleInput,
+  validateKarmakandaCommentEditInput,
+} from '../utils/karmakanda.js';
 
 const router = express.Router();
 
@@ -333,6 +339,94 @@ router.get('/karmakanda', async (_req, res, next) => {
   }
 });
 
+router.get('/karmakanda/:id/comments', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      res.status(400).json({ error: 'Invalid karmakanda article identifier.' });
+      return;
+    }
+    const article = await KarmakandaArticleModel.findById(req.params.id).select('_id').lean();
+    if (!article) {
+      res.status(404).json({ error: 'Karmakanda article not found.' });
+      return;
+    }
+    const comments = await KarmakandaCommentModel.find({ articleId: article._id })
+      .select('authorName content createdAt')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+    res.json({ comments });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put('/karmakanda/:id/comments/:commentId', async (req, res, next) => {
+  try {
+    const validation = validateKarmakandaCommentEditInput(req.body);
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+    if (
+      !mongoose.isValidObjectId(req.params.id) ||
+      !mongoose.isValidObjectId(req.params.commentId)
+    ) {
+      res.status(400).json({ error: 'Invalid karmakanda comment identifier.' });
+      return;
+    }
+
+    const article = await KarmakandaArticleModel.findById(req.params.id).select('_id').lean();
+    if (!article) {
+      res.status(404).json({ error: 'Karmakanda article not found.' });
+      return;
+    }
+    const comment = await KarmakandaCommentModel.findOne({
+      _id: req.params.commentId,
+      articleId: article._id,
+    });
+    if (!comment) {
+      res.status(404).json({ error: 'Karmakanda comment not found.' });
+      return;
+    }
+    comment.content = validation.value.content;
+    await comment.save();
+    res.json({
+      comment: {
+        _id: comment._id,
+        authorName: comment.authorName,
+        content: comment.content,
+        createdAt: comment.createdAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/karmakanda/:id/comments/:commentId', async (req, res, next) => {
+  try {
+    if (
+      !mongoose.isValidObjectId(req.params.id) ||
+      !mongoose.isValidObjectId(req.params.commentId)
+    ) {
+      res.status(400).json({ error: 'Invalid karmakanda comment identifier.' });
+      return;
+    }
+    const comment = await KarmakandaCommentModel.findOneAndDelete({
+      _id: req.params.commentId,
+      articleId: req.params.id,
+    });
+    if (!comment) {
+      res.status(404).json({ error: 'Karmakanda comment not found.' });
+      return;
+    }
+    res.json({ deleted: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/karmakanda', async (req, res, next) => {
   try {
     const validation = validateKarmakandaArticleInput(req.body);
@@ -382,6 +476,10 @@ router.delete('/karmakanda/:id', async (req, res, next) => {
       res.status(404).json({ error: 'Karmakanda article not found.' });
       return;
     }
+    await Promise.all([
+      KarmakandaCommentModel.deleteMany({ articleId: article._id }),
+      KarmakandaInteractionModel.deleteMany({ articleId: article._id }),
+    ]);
     res.json({ deleted: true });
   } catch (error) {
     next(error);

@@ -9,6 +9,12 @@ export const RITUAL_CATEGORIES = {
     'vrat-parva',
   ]),
 };
+const VISITOR_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isValidKarmakandaVisitorId(value) {
+  return typeof value === 'string' && VISITOR_ID_PATTERN.test(value);
+}
 
 export function validateKarmakandaArticleInput(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -65,4 +71,49 @@ export function validateKarmakandaArticleInput(body) {
       isPublished: body.isPublished,
     },
   };
+}
+
+export function validateKarmakandaLikeInput(body) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    !isValidKarmakandaVisitorId(body.visitorId) ||
+    typeof body.liked !== 'boolean'
+  ) {
+    return { ok: false, error: 'A valid visitor ID and like state are required.' };
+  }
+
+  return { ok: true, value: { visitorId: body.visitorId, liked: body.liked } };
+}
+
+export function validateKarmakandaCommentInput(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Comment details are required.' };
+  }
+
+  const authorName = typeof body.authorName === 'string' ? body.authorName.trim() : '';
+  const content = typeof body.content === 'string' ? body.content.trim() : '';
+  if (!isValidKarmakandaVisitorId(body.visitorId)) {
+    return { ok: false, error: 'A valid visitor ID is required.' };
+  }
+  if (authorName.length < 1 || authorName.length > 50) {
+    return { ok: false, error: 'Name must be 1-50 characters.' };
+  }
+  if (content.length < 1 || content.length > 1000) {
+    return { ok: false, error: 'Comment must be 1-1000 characters.' };
+  }
+
+  return {
+    ok: true,
+    value: { visitorId: body.visitorId, authorName, content },
+  };
+}
+
+export function validateKarmakandaCommentEditInput(body) {
+  const content = typeof body?.content === 'string' ? body.content.trim() : '';
+  if (content.length < 1 || content.length > 1000) {
+    return { ok: false, error: 'Comment must be 1-1000 characters.' };
+  }
+  return { ok: true, value: { content } };
 }
