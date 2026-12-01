@@ -87,6 +87,7 @@ export function PanditMap({
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const maplibreRef = useRef(null);
+  const userAdjustedMapRef = useRef(false);
   const isPickingLocationRef = useRef(false);
   const searchAbortRef = useRef(null);
   const lastSearchAtRef = useRef(0);
@@ -106,6 +107,8 @@ export function PanditMap({
     let mapInstance = null;
     let hasLoaded = false;
     let reportedInitialError = false;
+    let resizingMap = false;
+    let resizeObserver = null;
     const initialCenter = userLocation;
 
     import('maplibre-gl')
@@ -153,9 +156,37 @@ export function PanditMap({
           hasLoaded = true;
           if (active) {
             mapInstance.fitBounds(KOSHI_MAP_BOUNDS, { padding: 24, duration: 0 });
+            mapInstance.on('dragstart', () => {
+              userAdjustedMapRef.current = true;
+            });
+            mapInstance.on('zoomstart', () => {
+              if (!resizingMap) userAdjustedMapRef.current = true;
+            });
             setMapReady(true);
             setMapError(false);
           }
+        });
+
+        const resizeMap = () => {
+          if (!active || !mapInstance) return;
+          mapInstance.resize();
+          if (!hasLoaded || userAdjustedMapRef.current) return;
+
+          resizingMap = true;
+          mapInstance.fitBounds(KOSHI_MAP_BOUNDS, { padding: 24, duration: 0 });
+          resizingMap = false;
+        };
+
+        if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+          resizeObserver = new ResizeObserver(resizeMap);
+          resizeObserver.observe(mapContainerRef.current);
+        } else {
+          window.addEventListener('resize', resizeMap);
+        }
+
+        mapInstance.once('remove', () => {
+          resizeObserver?.disconnect();
+          window.removeEventListener('resize', resizeMap);
         });
       })
       .catch((error) => {
@@ -166,6 +197,7 @@ export function PanditMap({
 
     return () => {
       active = false;
+      resizeObserver?.disconnect();
       mapInstance?.remove();
       if (mapRef.current === mapInstance) mapRef.current = null;
       maplibreRef.current = null;
@@ -289,6 +321,7 @@ export function PanditMap({
     if (!mapReady || !focusLocation) return;
     const map = mapRef.current;
     if (!map) return;
+    userAdjustedMapRef.current = true;
     map.easeTo({
       center: [focusLocation.lng, focusLocation.lat],
       zoom: Math.max(map.getZoom(), 14),
@@ -297,7 +330,10 @@ export function PanditMap({
 
   useEffect(() => {
     if (!mapReady || locateTrigger <= 0) return;
-    mapRef.current?.easeTo({
+    const map = mapRef.current;
+    if (!map) return;
+    userAdjustedMapRef.current = true;
+    map.easeTo({
       center: [userLocation.lng, userLocation.lat],
       zoom: 14,
     });

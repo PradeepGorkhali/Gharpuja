@@ -18,9 +18,10 @@ export function triggerDataRefresh(scope = 'all') {
 
 export async function apiRequest(path, options = {}) {
   const { method = 'GET', body, authRequired = false } = options;
-  const headers = {
-    'Content-Type': 'application/json',
-  };
+  const headers = {};
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   const token = await getAuthToken();
   if (token) {

@@ -67,6 +67,9 @@ const TRANSLATIONS = {
     manageMyGps: 'Manage My GPS',
     closestLivePandits: 'Closest Live Pandits/Purohits',
     onlineCountSuffix: 'online',
+    loadingPandits: 'Loading Pandit/Purohit listings...',
+    panditsLoadFailed: 'Pandit/Purohit listings could not be loaded.',
+    retry: 'Try again',
     noLivePanditsTitle: 'No Pandit/Purohit broadcasting live GPS yet',
     noLivePanditsDesc:
       'Pandits/Purohits appear here automatically as soon as they register and turn on Live GPS in Pandit/Purohit Seva.',
@@ -390,6 +393,9 @@ const TRANSLATIONS = {
     manageMyGps: 'मेरो GPS व्यवस्थापन',
     closestLivePandits: 'सबैभन्दा नजिकका पण्डित/पुरोहितहरू',
     onlineCountSuffix: 'उपलब्ध',
+    loadingPandits: 'पण्डित/पुरोहितको सूची लोड हुँदैछ...',
+    panditsLoadFailed: 'पण्डित/पुरोहितको सूची लोड हुन सकेन।',
+    retry: 'फेरि प्रयास गर्नुहोस्',
     noLivePanditsTitle: 'अहिले कुनै पण्डित/पुरोहितको लाइभ GPS खुलेको छैन',
     noLivePanditsDesc:
       'पण्डित/पुरोहितहरूले पण्डित/पुरोहित सेवामा दर्ता गरी लाइभ GPS अन गर्ने बित्तिकै यहाँ देखिनेछन्।',

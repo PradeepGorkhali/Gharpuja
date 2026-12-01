@@ -60,6 +60,8 @@ function GharmaPujaApp() {
   const [focusLocation, setFocusLocation] = useState(null);
 
   const [availablePandits, setAvailablePandits] = useState([]);
+  const [panditsLoading, setPanditsLoading] = useState(true);
+  const [panditsLoadError, setPanditsLoadError] = useState(false);
   const [myPanditProfile, setMyPanditProfile] = useState(null);
   const [selectedPandit, setSelectedPandit] = useState(null);
   const [bookingTargetPandit, setBookingTargetPandit] = useState(null);
@@ -174,8 +176,12 @@ function GharmaPujaApp() {
     try {
       const res = await apiRequest('/api/pandits');
       setAvailablePandits(res.pandits || []);
+      setPanditsLoadError(false);
     } catch (err) {
       console.error('Could not load Pandit/Purohit listings:', err);
+      setPanditsLoadError(true);
+    } finally {
+      setPanditsLoading(false);
     }
   }, []);
 
@@ -272,11 +278,11 @@ function GharmaPujaApp() {
   // Initial load + event-driven & periodic refresh from MongoDB API
   useEffect(() => {
     const syncAll = async (retryOnDisconnect = false) => {
-      const dbOk = await checkDbHealth(retryOnDisconnect);
-      if (!dbOk) return;
-
       await fetchPublicPandits();
       if (auth.currentUser) {
+        const dbOk = await checkDbHealth(retryOnDisconnect);
+        if (!dbOk) return;
+
         try {
           const syncRes = await apiRequest('/api/users/sync', {
             method: 'POST',
@@ -510,7 +516,27 @@ function GharmaPujaApp() {
                   </div>
 
                   <div className="flex-1 overflow-y-auto divide-y divide-amber-200/70 max-h-[360px] lg:max-h-none">
-                    {liveGpsPandits.length === 0 ? (
+                    {liveGpsPandits.length === 0 && panditsLoading ? (
+                      <p className="p-6 text-center text-sm text-stone-700">
+                        {t.loadingPandits}
+                      </p>
+                    ) : liveGpsPandits.length === 0 && panditsLoadError ? (
+                      <div className="p-6 text-center space-y-3">
+                        <p className="text-sm font-semibold text-red-950">
+                          {t.panditsLoadFailed}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPanditsLoading(true);
+                            void fetchPublicPandits();
+                          }}
+                          className="px-4 py-2.5 bg-white border border-amber-400 text-red-900 text-xs font-semibold rounded-xl hover:bg-amber-50 min-h-[42px]"
+                        >
+                          {t.retry}
+                        </button>
+                      </div>
+                    ) : liveGpsPandits.length === 0 ? (
                       <div className="p-6 text-center space-y-3">
                         <MapPin className="w-8 h-8 text-amber-500 mx-auto" aria-hidden="true" />
                         <p className="text-sm font-semibold text-red-950">
@@ -521,10 +547,10 @@ function GharmaPujaApp() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => setCurrentView('pandit-portal')}
-                          className="px-4 py-2.5 bg-red-800 text-amber-50 text-xs font-semibold rounded-xl hover:bg-red-900 min-h-[42px]"
+                          onClick={() => setCurrentView('directory')}
+                          className="px-4 py-2.5 bg-white border border-amber-400 text-red-900 text-xs font-semibold rounded-xl hover:bg-amber-50 min-h-[42px]"
                         >
-                          {t.registerEnableGps}
+                          {t.navVedicPandits}
                         </button>
                       </div>
                     ) : (
@@ -654,7 +680,7 @@ function GharmaPujaApp() {
         {currentView === 'admin' && <AdminPanelView user={user} />}
       </main>
 
-      <footer className="relative z-10 w-full border-t border-amber-200/70 bg-[#fff8f1] px-3 py-4 text-center text-xs text-stone-600">
+      <footer className="relative z-10 hidden w-full border-t border-amber-200/70 bg-[#fff8f1] px-3 py-4 text-center text-xs text-stone-600 md:block">
         Developed by Pradeep Adhikari · Copyright © 2026
       </footer>
 
