@@ -24,12 +24,14 @@ import { UserModel } from '../models/User.js';
 import { BlogCommentModel } from '../models/BlogComment.js';
 import { BlogInteractionModel } from '../models/BlogInteraction.js';
 import { BlogPostModel } from '../models/BlogPost.js';
+import { KarmakandaArticleModel } from '../models/KarmakandaArticle.js';
 import { VisitorEventModel } from '../models/VisitorEvent.js';
 import { VisitorSessionModel } from '../models/VisitorSession.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
 import { isWithinNepalBounds } from '../utils/geo.js';
 import { deleteUserRecords } from '../utils/userRecords.js';
 import { validateBlogPostInput } from '../utils/blogPosts.js';
+import { validateKarmakandaArticleInput } from '../utils/karmakanda.js';
 
 const router = express.Router();
 
@@ -316,6 +318,73 @@ router.delete('/blogs/:id', async (req, res, next) => {
     res.json({ deleted: true });
   } catch (err) {
     next(err);
+  }
+});
+
+router.get('/karmakanda', async (_req, res, next) => {
+  try {
+    const articles = await KarmakandaArticleModel.find({})
+      .sort({ updatedAt: -1 })
+      .limit(200)
+      .lean();
+    res.json({ articles });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/karmakanda', async (req, res, next) => {
+  try {
+    const validation = validateKarmakandaArticleInput(req.body);
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const article = await KarmakandaArticleModel.create({
+      ...validation.value,
+      publishedAt: validation.value.isPublished ? new Date() : null,
+    });
+    res.status(201).json({ article });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put('/karmakanda/:id', async (req, res, next) => {
+  try {
+    const validation = validateKarmakandaArticleInput(req.body);
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const article = await KarmakandaArticleModel.findById(req.params.id);
+    if (!article) {
+      res.status(404).json({ error: 'Karmakanda article not found.' });
+      return;
+    }
+    const publishedAt = validation.value.isPublished
+      ? article.publishedAt || new Date()
+      : null;
+    article.set({ ...validation.value, publishedAt });
+    await article.save();
+    res.json({ article });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/karmakanda/:id', async (req, res, next) => {
+  try {
+    const article = await KarmakandaArticleModel.findByIdAndDelete(req.params.id);
+    if (!article) {
+      res.status(404).json({ error: 'Karmakanda article not found.' });
+      return;
+    }
+    res.json({ deleted: true });
+  } catch (error) {
+    next(error);
   }
 });
 

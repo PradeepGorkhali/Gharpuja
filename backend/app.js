@@ -6,6 +6,7 @@ import analyticsRoutes from './routes/analytics.js';
 import adminRoutes from './routes/admin.js';
 import bookingRoutes from './routes/bookings.js';
 import blogRoutes from './routes/blogs.js';
+import karmakandaRoutes from './routes/karmakanda.js';
 import notificationRoutes from './routes/notifications.js';
 import panditRoutes from './routes/pandits.js';
 import userRoutes from './routes/users.js';
@@ -59,6 +60,7 @@ export function createApiRouter() {
   api.use('/analytics', analyticsRoutes);
   api.use('/users', userRoutes);
   api.use('/blogs', blogRoutes);
+  api.use('/karmakanda', karmakandaRoutes);
   api.use('/pandits', panditRoutes);
   api.use('/bookings', bookingRoutes);
   api.use('/notifications', notificationRoutes);

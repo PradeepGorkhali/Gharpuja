@@ -4,6 +4,7 @@ import { Bell, MapPin, Phone, UserPlus, X } from 'lucide-react';
 import { AdminPanelView } from './components/AdminPanelView.jsx';
 import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner.jsx';
 import { BlogView } from './components/BlogView.jsx';
+import { KarmakandaView } from './components/KarmakandaView.jsx';
 import { BookingModal } from './components/BookingModal.jsx';
 import { BhajanPlayer } from './components/BhajanPlayer.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
@@ -50,7 +51,9 @@ const NOTIFICATION_SOUND_STORAGE_KEY = 'gharmapuja_notification_sound';
 function GharmaPujaApp() {
   const { lang, t } = useI18n();
   const [currentView, setCurrentView] = useState(() =>
-    new URLSearchParams(window.location.search).get('view') === 'blog' ? 'blog' : 'map'
+    ['blog', 'karmakanda'].includes(new URLSearchParams(window.location.search).get('view'))
+      ? new URLSearchParams(window.location.search).get('view')
+      : 'map'
   );
   const [bhajanControlTarget, setBhajanControlTarget] = useState(null);
   const [navbarBhajanControlTarget, setNavbarBhajanControlTarget] = useState(null);
@@ -767,6 +770,8 @@ function GharmaPujaApp() {
 
         {currentView === 'blog' && <BlogView />}
 
+        {currentView === 'karmakanda' && <KarmakandaView />}
+
         {currentView === 'bookings' && (
           <MyBookingsView
             user={user}
@@ -794,7 +799,7 @@ function GharmaPujaApp() {
       </main>
 
       <footer className="relative z-10 w-full border-t border-amber-200/70 bg-[#fff8f1] px-3 py-4 text-center text-xs text-stone-600">
-        <p>Developed by Pradeep Adhikari · Copyright © 2026</p>
+        <p className="hidden sm:block">Developed by Pradeep Adhikari · Copyright © 2026</p>
         <button
           type="button"
           onClick={() => {

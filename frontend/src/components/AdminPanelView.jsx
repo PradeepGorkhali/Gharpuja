@@ -28,6 +28,7 @@ import {
   useI18n,
 } from '../lib/i18n.jsx';
 import { AdminBlogPanel } from './AdminBlogPanel.jsx';
+import { AdminKarmakandaPanel } from './AdminKarmakandaPanel.jsx';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
 
@@ -631,6 +632,7 @@ export function AdminPanelView({ user }) {
             { id: 'users', label: `${t.statUsers} (${allUsers.length})` },
             { id: 'bookings', label: `${t.navMobileBookings} (${allBookings.length})` },
             { id: 'blogs', label: t.adminBlogs },
+            { id: 'karmakanda', label: t.adminKarmakanda },
             { id: 'analytics', label: t.analyticsTab },
             { id: 'broadcast', label: t.tabSendNotice },
           ].map((tab) => (
@@ -651,6 +653,7 @@ export function AdminPanelView({ user }) {
 
         {activeTab !== 'broadcast' &&
           activeTab !== 'blogs' &&
+          activeTab !== 'karmakanda' &&
           activeTab !== 'analytics' && (
             <div className="relative w-full md:w-80">
               <Search
@@ -1027,6 +1030,8 @@ export function AdminPanelView({ user }) {
         </div>
       ) : activeTab === 'blogs' ? (
         <AdminBlogPanel />
+      ) : activeTab === 'karmakanda' ? (
+        <AdminKarmakandaPanel />
       ) : (
         <form
           onSubmit={handleSendNotice}

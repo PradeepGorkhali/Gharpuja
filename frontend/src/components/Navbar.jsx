@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Bell,
+  BookMarked,
   BookOpen,
   CalendarCheck,
   Download,
@@ -42,6 +43,7 @@ export function Navbar({
     { id: 'directory', label: t.navVedicPandits },
     { id: 'horoscope', label: t.navHoroscope },
     { id: 'blog', label: t.navBlog },
+    { id: 'karmakanda', label: t.navKarmakanda },
     { id: 'pandit-portal', label: t.navPanditSeva },
     ...(isAdmin ? [{ id: 'admin', label: t.navAdmin }] : []),
   ];
@@ -237,7 +239,7 @@ export function Navbar({
         aria-label="Mobile Navigation"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fff8f1]/95 backdrop-blur-md border-t border-amber-200 shadow-sm"
       >
-        <div className={`grid items-center h-14 ${isAdmin ? 'grid-cols-7' : 'grid-cols-6'}`}>
+        <div className={`grid items-center h-14 ${isAdmin ? 'grid-cols-8' : 'grid-cols-7'}`}>
           <button
             type="button"
             onClick={() => onSelectView('map')}
@@ -291,6 +293,17 @@ export function Navbar({
           >
             <CalendarCheck className="w-5 h-5" aria-hidden="true" />
             <span className="text-[10px] mt-0.5 whitespace-nowrap">{t.navMobileBookings}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectView('karmakanda')}
+            className={`flex flex-col items-center justify-center min-h-[44px] py-1 transition-colors ${
+              currentView === 'karmakanda' ? 'text-red-800 font-semibold' : 'text-stone-600'
+            }`}
+          >
+            <BookMarked className="w-5 h-5" aria-hidden="true" />
+            <span className="text-[10px] mt-0.5 whitespace-nowrap">{t.navMobileKarmakanda}</span>
           </button>
 
           <button
