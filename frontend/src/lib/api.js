@@ -17,7 +17,7 @@ export function triggerDataRefresh(scope = 'all') {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, authRequired = false } = options;
+  const { method = 'GET', body, authRequired = false, sameOrigin = false } = options;
   const headers = {};
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -30,7 +30,7 @@ export async function apiRequest(path, options = {}) {
     throw new Error('Authentication required. Please sign in with Gmail.');
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${sameOrigin ? '' : API_BASE}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,

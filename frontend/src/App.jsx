@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth';
 import { Bell, MapPin, Phone, UserPlus, X } from 'lucide-react';
 import { AdminPanelView } from './components/AdminPanelView.jsx';
+import { BlogView } from './components/BlogView.jsx';
 import { BookingModal } from './components/BookingModal.jsx';
 import { BhajanPlayer } from './components/BhajanPlayer.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
+import { HoroscopeView } from './components/HoroscopeView.jsx';
 import { MyBookingsView } from './components/MyBookingsView.jsx';
 import { Navbar } from './components/Navbar.jsx';
 import { NotificationsDrawer } from './components/NotificationsDrawer.jsx';
@@ -431,6 +433,19 @@ function GharmaPujaApp() {
         bhajanControlTargetRef={setNavbarBhajanControlTarget}
       />
 
+      <div className="relative z-20 border-b border-amber-200 bg-[#fff3dc] px-3 py-2">
+        <div className="mx-auto flex max-w-7xl justify-center">
+          <button
+            type="button"
+            onClick={() => setCurrentView('directory')}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-2 text-sm font-semibold text-red-950 shadow-sm transition-colors hover:bg-amber-50 sm:w-auto"
+          >
+            <MapPin className="h-4 w-4 shrink-0 text-red-800" aria-hidden="true" />
+            <span>{t.findNearestPandits}</span>
+          </button>
+        </div>
+      </div>
+
       {toastNotification && (
         <div className="fixed bottom-16 md:bottom-5 right-3 left-3 sm:left-auto sm:w-96 z-50 bg-[#FFF8EB] border-2 border-red-800 rounded-2xl p-4 shadow-xl flex items-start gap-3">
           <Bell className="w-5 h-5 text-red-800 shrink-0 mt-0.5" aria-hidden="true" />
@@ -653,6 +668,10 @@ function GharmaPujaApp() {
             onGoToPanditPortal={() => setCurrentView('pandit-portal')}
           />
         )}
+
+        {currentView === 'horoscope' && <HoroscopeView />}
+
+        {currentView === 'blog' && <BlogView />}
 
         {currentView === 'bookings' && (
           <MyBookingsView

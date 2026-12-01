@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
+  BookOpen,
   CalendarCheck,
+  Download,
   Languages,
   ListFilter,
   LogOut,
   MapPin,
   ShieldCheck,
+  Sparkles,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { useI18n } from '../lib/i18n.jsx';
 
@@ -25,13 +29,59 @@ export function Navbar({
   bhajanControlTargetRef,
 }) {
   const { lang, toggleLang, t } = useI18n();
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [appInstalled, setAppInstalled] = useState(
+    () =>
+      window.matchMedia?.('(display-mode: standalone)').matches === true ||
+      window.navigator.standalone === true
+  );
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
 
   const navItems = [
     { id: 'map', label: t.navNearbyMap },
     { id: 'directory', label: t.navVedicPandits },
+    { id: 'horoscope', label: t.navHoroscope },
+    { id: 'blog', label: t.navBlog },
     { id: 'pandit-portal', label: t.navPanditSeva },
     ...(isAdmin ? [{ id: 'admin', label: t.navAdmin }] : []),
   ];
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const handleAppInstalled = () => {
+      setAppInstalled(true);
+      setInstallPrompt(null);
+      setShowInstallHelp(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) {
+      setShowInstallHelp(true);
+      return;
+    }
+
+    const prompt = installPrompt;
+    setInstallPrompt(null);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice?.outcome === 'accepted') setAppInstalled(true);
+    } catch (error) {
+      console.error('Could not open the app install prompt:', error);
+      setShowInstallHelp(true);
+    }
+  };
 
   return (
     <>
@@ -45,7 +95,7 @@ export function Navbar({
             ॐ Purohitbaaje
           </button>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-6 text-xs xl:text-sm font-medium">
             {navItems.map((item) => {
               const isActive = currentView === item.id;
               return (
@@ -75,6 +125,18 @@ export function Navbar({
               ref={bhajanControlTargetRef}
               className={currentView === 'map' ? 'hidden' : 'inline-flex'}
             />
+            {!appInstalled && (
+              <button
+                type="button"
+                onClick={() => void handleInstall()}
+                aria-label={t.installApp}
+                title={t.installApp}
+                className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-100/90 hover:bg-amber-200 border border-amber-300 text-xs font-semibold text-red-950 transition-colors whitespace-nowrap shrink-0 min-h-[38px]"
+              >
+                <Download className="w-4 h-4 text-red-800 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">{t.installApp}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleLang}
@@ -138,11 +200,44 @@ export function Navbar({
         </div>
       </header>
 
+      {showInstallHelp && (
+        <div
+          className="fixed inset-0 z-[70] bg-red-950/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setShowInstallHelp(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="install-help-title"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md bg-white border-2 border-amber-300 rounded-2xl shadow-2xl p-5 sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="install-help-title" className="font-display text-xl font-semibold text-red-950">
+                  {t.installInstructionsTitle}
+                </h2>
+                <p className="text-sm text-stone-700 mt-2">{t.installInstructionsBrowser}</p>
+                <p className="text-sm text-stone-700 mt-2">{t.installInstructionsApple}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInstallHelp(false)}
+                aria-label={t.close}
+                className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-xl text-red-900 hover:bg-amber-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fff8f1]/95 backdrop-blur-md border-t border-amber-200 shadow-sm"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fff8f1]/95 backdrop-blur-md border-t border-amber-200 shadow-sm"
       >
-        <div className={`grid items-center h-14 ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        <div className={`grid items-center h-14 ${isAdmin ? 'grid-cols-7' : 'grid-cols-6'}`}>
           <button
             type="button"
             onClick={() => onSelectView('map')}
@@ -163,6 +258,28 @@ export function Navbar({
           >
             <ListFilter className="w-5 h-5" aria-hidden="true" />
             <span className="text-[10px] mt-0.5 whitespace-nowrap">{t.navMobilePandits}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectView('horoscope')}
+            className={`flex flex-col items-center justify-center min-h-[44px] py-1 transition-colors ${
+              currentView === 'horoscope' ? 'text-red-800 font-semibold' : 'text-stone-600'
+            }`}
+          >
+            <Sparkles className="w-5 h-5" aria-hidden="true" />
+            <span className="text-[10px] mt-0.5 whitespace-nowrap">{t.navMobileHoroscope}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectView('blog')}
+            className={`flex flex-col items-center justify-center min-h-[44px] py-1 transition-colors ${
+              currentView === 'blog' ? 'text-red-800 font-semibold' : 'text-stone-600'
+            }`}
+          >
+            <BookOpen className="w-5 h-5" aria-hidden="true" />
+            <span className="text-[10px] mt-0.5 whitespace-nowrap">{t.navMobileBlog}</span>
           </button>
 
           <button

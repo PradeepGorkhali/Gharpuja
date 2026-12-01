@@ -1,6 +1,7 @@
 {
   "name": "Purohitbaaje",
   "short_name": "Purohitbaaje",
+  "lang": "ne",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

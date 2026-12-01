@@ -27,3 +27,28 @@ test('health endpoint initiates a database connection attempt', async () => {
     });
   }
 });
+
+test('public blog API is mounted and reports database unavailability', async () => {
+  const previousUri = process.env.MONGODB_URI;
+  delete process.env.MONGODB_URI;
+
+  const server = createBackendApp().listen(0);
+  try {
+    await new Promise((resolve) => server.once('listening', resolve));
+    const { port } = server.address();
+    const response = await fetch(`http://127.0.0.1:${port}/api/blogs`);
+    const status = await response.json();
+
+    assert.equal(response.status, 503);
+    assert.equal(status.errorCode, 'missing_uri');
+  } finally {
+    if (previousUri === undefined) {
+      delete process.env.MONGODB_URI;
+    } else {
+      process.env.MONGODB_URI = previousUri;
+    }
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});

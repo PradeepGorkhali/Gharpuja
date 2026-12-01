@@ -4,6 +4,7 @@ import { connectDB, getDbStatus, isDbConnected, requireDb } from './config/db.js
 import { sanitizeRequestBody } from './middleware/auth.js';
 import adminRoutes from './routes/admin.js';
 import bookingRoutes from './routes/bookings.js';
+import blogRoutes from './routes/blogs.js';
 import notificationRoutes from './routes/notifications.js';
 import panditRoutes from './routes/pandits.js';
 import userRoutes from './routes/users.js';
@@ -55,6 +56,7 @@ export function createApiRouter() {
   api.use(requireDb);
 
   api.use('/users', userRoutes);
+  api.use('/blogs', blogRoutes);
   api.use('/pandits', panditRoutes);
   api.use('/bookings', bookingRoutes);
   api.use('/notifications', notificationRoutes);

@@ -21,9 +21,11 @@ import { PanditModel } from '../models/Pandit.js';
 import { PushTokenModel } from '../models/PushToken.js';
 import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
+import { BlogPostModel } from '../models/BlogPost.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
 import { isWithinNepalBounds } from '../utils/geo.js';
 import { deleteUserRecords } from '../utils/userRecords.js';
+import { validateBlogPostInput } from '../utils/blogPosts.js';
 
 const router = express.Router();
 
@@ -108,6 +110,74 @@ router.get('/overview', async (_req, res, next) => {
       users: users.map(serializeDoc),
       bookings: bookings.map(serializeDoc),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/blogs', async (_req, res, next) => {
+  try {
+    const posts = await BlogPostModel.find({})
+      .sort({ updatedAt: -1 })
+      .limit(200)
+      .lean();
+    res.json({ posts });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/blogs', async (req, res, next) => {
+  try {
+    const validation = validateBlogPostInput(req.body);
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const post = await BlogPostModel.create({
+      ...validation.value,
+      publishedAt: validation.value.isPublished ? new Date() : null,
+    });
+    res.status(201).json({ post });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/blogs/:id', async (req, res, next) => {
+  try {
+    const validation = validateBlogPostInput(req.body);
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const post = await BlogPostModel.findById(req.params.id);
+    if (!post) {
+      res.status(404).json({ error: 'Blog post not found.' });
+      return;
+    }
+
+    const publishedAt = validation.value.isPublished
+      ? post.publishedAt || new Date()
+      : null;
+    post.set({ ...validation.value, publishedAt });
+    await post.save();
+    res.json({ post });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/blogs/:id', async (req, res, next) => {
+  try {
+    const post = await BlogPostModel.findByIdAndDelete(req.params.id);
+    if (!post) {
+      res.status(404).json({ error: 'Blog post not found.' });
+      return;
+    }
+    res.json({ deleted: true });
   } catch (err) {
     next(err);
   }

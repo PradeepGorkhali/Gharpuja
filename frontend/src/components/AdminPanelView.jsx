@@ -27,6 +27,7 @@ import {
   translateSlot,
   useI18n,
 } from '../lib/i18n.jsx';
+import { AdminBlogPanel } from './AdminBlogPanel.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
 
 export function AdminPanelView({ user }) {
@@ -628,6 +629,7 @@ export function AdminPanelView({ user }) {
             { id: 'pandits', label: `${t.statPandits} (${allPandits.length})` },
             { id: 'users', label: `${t.statUsers} (${allUsers.length})` },
             { id: 'bookings', label: `${t.navMobileBookings} (${allBookings.length})` },
+            { id: 'blogs', label: t.adminBlogs },
             { id: 'broadcast', label: t.tabSendNotice },
           ].map((tab) => (
             <button
@@ -645,7 +647,7 @@ export function AdminPanelView({ user }) {
           ))}
         </div>
 
-        {activeTab !== 'broadcast' && (
+        {activeTab !== 'broadcast' && activeTab !== 'blogs' && (
           <div className="relative w-full md:w-80">
             <Search
               className="w-4 h-4 text-red-800/70 absolute left-3.5 top-1/2 -translate-y-1/2"
@@ -1017,6 +1019,8 @@ export function AdminPanelView({ user }) {
             </div>
           )}
         </div>
+      ) : activeTab === 'blogs' ? (
+        <AdminBlogPanel />
       ) : (
         <form
           onSubmit={handleSendNotice}
