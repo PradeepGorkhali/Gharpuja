@@ -24,6 +24,8 @@ import { UserModel } from '../models/User.js';
 import { BlogCommentModel } from '../models/BlogComment.js';
 import { BlogInteractionModel } from '../models/BlogInteraction.js';
 import { BlogPostModel } from '../models/BlogPost.js';
+import { VisitorEventModel } from '../models/VisitorEvent.js';
+import { VisitorSessionModel } from '../models/VisitorSession.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
 import { isWithinNepalBounds } from '../utils/geo.js';
 import { deleteUserRecords } from '../utils/userRecords.js';
@@ -114,6 +116,134 @@ router.get('/overview', async (_req, res, next) => {
     });
   } catch (err) {
     next(err);
+  }
+});
+
+router.get('/analytics', async (_req, res, next) => {
+  try {
+    const now = new Date();
+    const activeSince = new Date(now.getTime() - 2 * 60 * 1000);
+    const start24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const start7d = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const start30d = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const summarizeEvents = (start) =>
+      VisitorEventModel.aggregate([
+        { $match: { createdAt: { $gte: start } } },
+        {
+          $group: {
+            _id: null,
+            pageViews: { $sum: 1 },
+            visitors: { $addToSet: '$visitorId' },
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            pageViews: 1,
+            visitors: { $size: '$visitors' },
+          },
+        },
+      ]);
+
+    const [
+      activeSessions,
+      activeVisitorCount,
+      last24Hours,
+      last7Days,
+      last30Days,
+      topPages,
+      topLocations,
+    ] = await Promise.all([
+        VisitorSessionModel.find({ lastSeenAt: { $gte: activeSince } })
+          .sort({ lastSeenAt: -1 })
+          .limit(100)
+          .select('visitorId currentPage city region country countryCode lastSeenAt')
+          .lean(),
+        VisitorSessionModel.countDocuments({ lastSeenAt: { $gte: activeSince } }),
+        summarizeEvents(start24h),
+        summarizeEvents(start7d),
+        summarizeEvents(start30d),
+        VisitorEventModel.aggregate([
+          { $match: { createdAt: { $gte: start30d } } },
+          {
+            $group: {
+              _id: '$page',
+              pageViews: { $sum: 1 },
+              visitors: { $addToSet: '$visitorId' },
+            },
+          },
+          {
+            $project: {
+              _id: 0,
+              page: '$_id',
+              pageViews: 1,
+              visitors: { $size: '$visitors' },
+            },
+          },
+          { $sort: { pageViews: -1 } },
+        ]),
+        VisitorEventModel.aggregate([
+          {
+            $match: {
+              createdAt: { $gte: start30d },
+              $or: [
+                { city: { $ne: '' } },
+                { region: { $ne: '' } },
+                { country: { $ne: '' } },
+              ],
+            },
+          },
+          {
+            $group: {
+              _id: {
+                city: '$city',
+                region: '$region',
+                country: '$country',
+                countryCode: '$countryCode',
+              },
+              pageViews: { $sum: 1 },
+              visitors: { $addToSet: '$visitorId' },
+            },
+          },
+          {
+            $project: {
+              _id: 0,
+              city: '$_id.city',
+              region: '$_id.region',
+              country: '$_id.country',
+              countryCode: '$_id.countryCode',
+              pageViews: 1,
+              visitors: { $size: '$visitors' },
+            },
+          },
+          { $sort: { pageViews: -1 } },
+          { $limit: 10 },
+        ]),
+      ]);
+
+    res.json({
+      refreshedAt: now,
+      activeVisitors: activeSessions.map((session) => ({
+        visitorId: session.visitorId.slice(-6),
+        page: session.currentPage,
+        city: session.city,
+        region: session.region,
+        country: session.country,
+        countryCode: session.countryCode,
+        lastSeenAt: session.lastSeenAt,
+      })),
+      metrics: {
+        activeVisitors: activeVisitorCount,
+        last24Hours: last24Hours[0] || { visitors: 0, pageViews: 0 },
+        last7Days: last7Days[0] || { visitors: 0, pageViews: 0 },
+        last30Days: last30Days[0] || { visitors: 0, pageViews: 0 },
+      },
+      topPages,
+      topLocations,
+    });
+  } catch (error) {
+    next(error);
   }
 });
 

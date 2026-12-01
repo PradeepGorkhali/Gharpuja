@@ -28,6 +28,7 @@ import {
   useI18n,
 } from '../lib/i18n.jsx';
 import { AdminBlogPanel } from './AdminBlogPanel.jsx';
+import { AdminAnalyticsPanel } from './AdminAnalyticsPanel.jsx';
 import { PanditAvatar } from './PanditAvatar.jsx';
 
 export function AdminPanelView({ user }) {
@@ -630,6 +631,7 @@ export function AdminPanelView({ user }) {
             { id: 'users', label: `${t.statUsers} (${allUsers.length})` },
             { id: 'bookings', label: `${t.navMobileBookings} (${allBookings.length})` },
             { id: 'blogs', label: t.adminBlogs },
+            { id: 'analytics', label: t.analyticsTab },
             { id: 'broadcast', label: t.tabSendNotice },
           ].map((tab) => (
             <button
@@ -647,27 +649,31 @@ export function AdminPanelView({ user }) {
           ))}
         </div>
 
-        {activeTab !== 'broadcast' && activeTab !== 'blogs' && (
-          <div className="relative w-full md:w-80">
-            <Search
-              className="w-4 h-4 text-red-800/70 absolute left-3.5 top-1/2 -translate-y-1/2"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={t.adminSearchPlaceholder}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-amber-300 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-red-800 min-h-[44px]"
-            />
-          </div>
-        )}
+        {activeTab !== 'broadcast' &&
+          activeTab !== 'blogs' &&
+          activeTab !== 'analytics' && (
+            <div className="relative w-full md:w-80">
+              <Search
+                className="w-4 h-4 text-red-800/70 absolute left-3.5 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={t.adminSearchPlaceholder}
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-amber-300 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-red-800 min-h-[44px]"
+              />
+            </div>
+          )}
       </div>
 
       {loading ? (
         <div className="bg-white border-2 border-amber-300 rounded-2xl p-8 text-center text-sm text-stone-600">
           {t.loadingPlatformRecords}
         </div>
+      ) : activeTab === 'analytics' ? (
+        <AdminAnalyticsPanel />
       ) : activeTab === 'pandits' ? (
         <div className="space-y-4">
           <div className="flex justify-end">

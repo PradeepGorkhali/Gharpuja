@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import { connectDB, getDbStatus, isDbConnected, requireDb } from './config/db.js';
 import { sanitizeRequestBody } from './middleware/auth.js';
+import analyticsRoutes from './routes/analytics.js';
 import adminRoutes from './routes/admin.js';
 import bookingRoutes from './routes/bookings.js';
 import blogRoutes from './routes/blogs.js';
@@ -55,6 +56,7 @@ export function createApiRouter() {
 
   api.use(requireDb);
 
+  api.use('/analytics', analyticsRoutes);
   api.use('/users', userRoutes);
   api.use('/blogs', blogRoutes);
   api.use('/pandits', panditRoutes);

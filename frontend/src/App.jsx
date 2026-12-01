@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth';
 import { Bell, MapPin, Phone, UserPlus, X } from 'lucide-react';
 import { AdminPanelView } from './components/AdminPanelView.jsx';
+import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner.jsx';
 import { BlogView } from './components/BlogView.jsx';
 import { BookingModal } from './components/BookingModal.jsx';
 import { BhajanPlayer } from './components/BhajanPlayer.jsx';
@@ -20,6 +21,13 @@ import { SignInModal } from './components/SignInModal.jsx';
 import { ADMIN_EMAIL } from './constants.js';
 import { apiRequest, DATA_REFRESH_EVENT, triggerDataRefresh } from './lib/api.js';
 import { auth, signOutUser } from './lib/firebase.js';
+import {
+  getAnalyticsConsent,
+  getOrCreateAnalyticsVisitorId,
+  readAnalyticsVisitorId,
+  removeAnalyticsVisitorId,
+  saveAnalyticsConsent,
+} from './lib/analyticsConsent.js';
 import { playNotificationSound, prepareNotificationSound } from './lib/notificationSound.js';
 import {
   getPushEnabledPreference,
@@ -50,6 +58,11 @@ function GharmaPujaApp() {
   const [authLoading, setAuthLoading] = useState(true);
   const [userProfile, setUserProfile] = useState(null);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [analyticsConsent, setAnalyticsConsent] = useState(getAnalyticsConsent);
+  const [analyticsSettingsOpen, setAnalyticsSettingsOpen] = useState(
+    () => getAnalyticsConsent() === 'unknown'
+  );
+  const [analyticsNotice, setAnalyticsNotice] = useState('');
   const [pushEnabled, setPushEnabled] = useState(getPushEnabledPreference);
   const [pushSupported, setPushSupported] = useState(null);
   const [pushBusy, setPushBusy] = useState(false);
@@ -91,6 +104,85 @@ function GharmaPujaApp() {
   const isAdmin = Boolean(
     user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
   );
+
+  useEffect(() => {
+    if (analyticsConsent !== 'accepted' || isAdmin || currentView === 'admin') return undefined;
+
+    let visitorId;
+    try {
+      visitorId = getOrCreateAnalyticsVisitorId();
+    } catch (error) {
+      console.warn('Could not create analytics visitor ID:', error);
+      setAnalyticsNotice(t.analyticsVisitorIdFailed);
+      return undefined;
+    }
+
+    const track = async (eventType) => {
+      try {
+        await apiRequest('/api/analytics/track', {
+          method: 'POST',
+          body: { visitorId, page: currentView, eventType },
+          includeAuth: false,
+        });
+      } catch (error) {
+        console.warn('Could not record anonymous analytics:', error);
+      }
+    };
+
+    void track('page_view');
+    const heartbeat = () => {
+      if (document.visibilityState === 'visible') void track('heartbeat');
+    };
+    const intervalId = window.setInterval(heartbeat, 30000);
+    document.addEventListener('visibilitychange', heartbeat);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', heartbeat);
+    };
+  }, [analyticsConsent, currentView, isAdmin, t.analyticsVisitorIdFailed]);
+
+  const handleAnalyticsConsent = async (choice) => {
+    let preferenceSaveFailed = false;
+    try {
+      saveAnalyticsConsent(choice);
+    } catch (error) {
+      console.warn('Could not save analytics consent preference:', error);
+      preferenceSaveFailed = true;
+    }
+
+    const previousVisitorId = choice === 'declined' ? readAnalyticsVisitorId() : null;
+    setAnalyticsConsent(choice);
+    setAnalyticsSettingsOpen(false);
+    setAnalyticsNotice('');
+
+    if (choice === 'declined') {
+      try {
+        removeAnalyticsVisitorId();
+      } catch (error) {
+        console.warn('Could not remove local analytics visitor ID:', error);
+      }
+      if (previousVisitorId) {
+        try {
+          await apiRequest('/api/analytics/visitor', {
+            method: 'DELETE',
+            body: { visitorId: previousVisitorId },
+            includeAuth: false,
+          });
+        } catch (error) {
+          console.warn('Could not delete anonymous analytics records:', error);
+          setAnalyticsNotice(t.analyticsDeleteFailed);
+        }
+      }
+      if (preferenceSaveFailed) {
+        setAnalyticsNotice(t.analyticsPreferenceSaveFailed);
+      } else if (!previousVisitorId) {
+        setAnalyticsNotice('');
+      }
+    } else {
+      setAnalyticsNotice(preferenceSaveFailed ? t.analyticsPreferenceSaveFailed : '');
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -701,8 +793,23 @@ function GharmaPujaApp() {
         {currentView === 'admin' && <AdminPanelView user={user} />}
       </main>
 
-      <footer className="relative z-10 hidden w-full border-t border-amber-200/70 bg-[#fff8f1] px-3 py-4 text-center text-xs text-stone-600 md:block">
-        Developed by Pradeep Adhikari · Copyright © 2026
+      <footer className="relative z-10 w-full border-t border-amber-200/70 bg-[#fff8f1] px-3 py-4 text-center text-xs text-stone-600">
+        <p>Developed by Pradeep Adhikari · Copyright © 2026</p>
+        <button
+          type="button"
+          onClick={() => {
+            setAnalyticsNotice('');
+            setAnalyticsSettingsOpen(true);
+          }}
+          className="mt-2 font-semibold text-red-800 underline underline-offset-2"
+        >
+          {t.analyticsPrivacySettings}
+        </button>
+        {analyticsNotice && (
+          <p role="status" className="mt-2 text-red-800">
+            {analyticsNotice}
+          </p>
+        )}
       </footer>
 
       <NotificationsDrawer
@@ -740,6 +847,12 @@ function GharmaPujaApp() {
       )}
 
       <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
+      <AnalyticsConsentBanner
+        open={analyticsSettingsOpen}
+        message={analyticsNotice}
+        onAllow={() => void handleAnalyticsConsent('accepted')}
+        onDecline={() => void handleAnalyticsConsent('declined')}
+      />
     </div>
   );
 }

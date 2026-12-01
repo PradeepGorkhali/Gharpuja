@@ -12,5 +12,20 @@ export function handler(event, context) {
     ? `/api${requestPath.slice(apiPath.length)}`
     : requestPath;
 
-  return serverlessHandler({ ...event, path }, context);
+  const headers = { ...(event.headers || {}) };
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === 'x-purohitbaaje-geo') delete headers[key];
+  }
+
+  const geo = context?.geo;
+  if (geo && typeof geo === 'object') {
+    headers['x-purohitbaaje-geo'] = JSON.stringify({
+      city: geo.city,
+      region: geo.subdivision?.name,
+      country: geo.country?.name,
+      countryCode: geo.country?.code,
+    });
+  }
+
+  return serverlessHandler({ ...event, headers, path }, context);
 }

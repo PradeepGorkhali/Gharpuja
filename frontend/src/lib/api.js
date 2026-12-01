@@ -17,13 +17,13 @@ export function triggerDataRefresh(scope = 'all') {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, authRequired = false } = options;
+  const { method = 'GET', body, authRequired = false, includeAuth = true } = options;
   const headers = {};
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const token = await getAuthToken();
+  const token = includeAuth ? await getAuthToken() : null;
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   } else if (authRequired) {

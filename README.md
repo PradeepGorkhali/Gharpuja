@@ -44,6 +44,10 @@ Admins can create and manage email/password user accounts, including Pandit/Puro
 
 Netlify Functions are stateless and have execution limits; this REST API uses short requests and reconnects to MongoDB as needed. Persistent connections or long-running tasks should use a long-lived server instead.
 
+## Visitor analytics and privacy
+
+Visitor analytics is opt-in. The admin analytics tab shows active anonymous visitors and page/location summaries, refreshing every 15 seconds. Approximate city, region, and country are taken from Netlify request metadata when available; the app does not store raw IP addresses or precise GPS coordinates. Visitor records expire after 30 days, and visitors can change their choice or revoke consent from **Privacy settings**. If hosting location metadata is unavailable, the dashboard reports the location as unavailable. No additional Netlify environment variable is required.
+
 ## Map
 
 The map uses MapLibre GL JS with the public OpenFreeMap style and OpenStreetMap-based place search. It does not require a Google Maps developer key. The public OpenFreeMap instance is free and open, but does not provide an SLA; its open-source stack can be self-hosted if you need long-term infrastructure control. Set `VITE_MAP_STYLE_URL` to use a self-hosted compatible style.
