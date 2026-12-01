@@ -48,6 +48,8 @@ export async function sendPushNotification(notification) {
         data: {
           notificationId: String(notification._id),
           url: '/?notifications=1',
+          title: String(notification.title || 'Purohitbaaje'),
+          message: String(notification.message || 'You have a new notification.'),
         },
         webpush: {
           headers: { TTL: '86400' },

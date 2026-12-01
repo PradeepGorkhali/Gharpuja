@@ -111,6 +111,19 @@ export function NotificationsDrawer({
       notif.type === 'booking_completed'
     ) {
       onNavigate('bookings');
+    } else if (
+      notif.type === 'blog_like' ||
+      notif.type === 'blog_comment' ||
+      notif.type === 'blog_rating'
+    ) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('view', 'blog');
+      url.hash = '';
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
+      if (/^[0-9a-f]{24}$/i.test(notif.relatedId || '')) {
+        window.location.hash = `blog-${notif.relatedId}`;
+      }
+      onNavigate('blog');
     }
     onClose();
   };

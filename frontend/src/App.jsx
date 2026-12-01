@@ -41,7 +41,9 @@ const NOTIFICATION_SOUND_STORAGE_KEY = 'gharmapuja_notification_sound';
 
 function GharmaPujaApp() {
   const { lang, t } = useI18n();
-  const [currentView, setCurrentView] = useState('map');
+  const [currentView, setCurrentView] = useState(() =>
+    new URLSearchParams(window.location.search).get('view') === 'blog' ? 'blog' : 'map'
+  );
   const [bhajanControlTarget, setBhajanControlTarget] = useState(null);
   const [navbarBhajanControlTarget, setNavbarBhajanControlTarget] = useState(null);
   const [user, setUser] = useState(null);

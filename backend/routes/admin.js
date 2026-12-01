@@ -21,6 +21,8 @@ import { PanditModel } from '../models/Pandit.js';
 import { PushTokenModel } from '../models/PushToken.js';
 import { RitualPhotoModel } from '../models/RitualPhoto.js';
 import { UserModel } from '../models/User.js';
+import { BlogCommentModel } from '../models/BlogComment.js';
+import { BlogInteractionModel } from '../models/BlogInteraction.js';
 import { BlogPostModel } from '../models/BlogPost.js';
 import { createNotificationRecord, serializeDoc } from '../utils/serialize.js';
 import { isWithinNepalBounds } from '../utils/geo.js';
@@ -177,6 +179,10 @@ router.delete('/blogs/:id', async (req, res, next) => {
       res.status(404).json({ error: 'Blog post not found.' });
       return;
     }
+    await Promise.all([
+      BlogCommentModel.deleteMany({ postId: post._id }),
+      BlogInteractionModel.deleteMany({ postId: post._id }),
+    ]);
     res.json({ deleted: true });
   } catch (err) {
     next(err);
