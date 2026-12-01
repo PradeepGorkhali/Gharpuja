@@ -31,7 +31,6 @@ export function AdminBlogPanel() {
     try {
       const result = await apiRequest('/api/admin/blogs', {
         authRequired: true,
-        sameOrigin: true,
       });
       setPosts(Array.isArray(result?.posts) ? result.posts : []);
     } catch (error) {
@@ -85,7 +84,6 @@ export function AdminBlogPanel() {
         {
           method: wasEditing ? 'PUT' : 'POST',
           authRequired: true,
-          sameOrigin: true,
           body: {
             ...form,
             title: form.title.trim(),
@@ -114,7 +112,6 @@ export function AdminBlogPanel() {
       await apiRequest(`/api/admin/blogs/${post._id}`, {
         method: 'DELETE',
         authRequired: true,
-        sameOrigin: true,
       });
       setPosts((current) => current.filter((item) => item._id !== post._id));
       setDeletingPostId(null);

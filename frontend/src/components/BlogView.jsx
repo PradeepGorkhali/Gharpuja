@@ -17,7 +17,7 @@ export function BlogView() {
     setLoading(true);
     setLoadError(false);
 
-    apiRequest('/api/blogs', { sameOrigin: true })
+    apiRequest('/api/blogs')
       .then((result) => {
         if (!active) return;
         setPosts(Array.isArray(result?.posts) ? result.posts : []);
